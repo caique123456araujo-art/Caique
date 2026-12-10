@@ -73,3 +73,39 @@ test("rejects negative ownership inputs and zero fuel efficiency", () => {
     }),
   );
 });
+
+
+const { evaluateVehicle } = require("../.test-build/application/evaluate-vehicle.js");
+
+test("builds a transparent vehicle evaluation from user-provided inputs", () => {
+  const result = evaluateVehicle({
+    id: "demo-001",
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2020 },
+    askingPrice: 98000,
+    referencePrice: 100000,
+    createdAt: "2026-12-10T12:00:00.000Z",
+  });
+
+  assert.equal(result.priceAnalysis.position, "near_reference");
+  assert.equal(result.dataStatus, "user_input_only");
+  assert.match(result.warnings[1], /Nenhuma consulta FIPE/);
+});
+
+test("does not allow a one-sided price comparison", () => {
+  assert.throws(() =>
+    evaluateVehicle({
+      id: "demo-002",
+      vehicle: { make: "Honda", model: "Civic", modelYear: 2020 },
+      askingPrice: 98000,
+    }),
+  );
+});
+
+test("rejects incomplete vehicle identity", () => {
+  assert.throws(() =>
+    evaluateVehicle({
+      id: "demo-003",
+      vehicle: { make: "", model: "Civic", modelYear: 2020 },
+    }),
+  );
+});
