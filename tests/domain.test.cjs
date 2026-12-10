@@ -7,7 +7,7 @@ const {
   isSyntacticallyValidBrazilianPlate,
 } = require("../.test-build/domain/vehicle/normalize.js");
 const { analyzeAskingPrice } = require("../.test-build/domain/valuation/price-analysis.js");
-const { calculateOwnershipCost } = require("../.test-build/domain/ownership/cost-calculator.js");
+const { calculateOwnershipCost, getOwnershipCostWarnings } = require("../.test-build/domain/ownership/cost-calculator.js");
 const { compareVehicles } = require("../.test-build/domain/valuation/vehicle-comparison.js");
 
 test("normalizes search text without changing its meaning", () => {
@@ -459,4 +459,46 @@ test("accepts a maintenance recommendation with a secure source and positive int
     intervalMonths: 12,
     notes: ["Exemplo de contrato, não uma recomendação real de fabricante."],
   }));
+});
+
+
+test("warns about unusually low annual mileage without rejecting intentional low use", () => {
+  const input = {
+    annualDistanceKm: 12,
+    fuelConsumptionKmPerLiter: 10,
+    fuelPricePerLiter: 6,
+    monthlyInsurance: 200,
+    annualIpva: 1200,
+    annualMaintenance: 2400,
+  };
+
+  assert.equal(getOwnershipCostWarnings(input).length, 1);
+  assert.match(getOwnershipCostWarnings(input)[0], /12\.000 km/);
+  assert.equal(calculateOwnershipCost(input).monthlyFuel, 0.6);
+  assert.equal(getOwnershipCostWarnings({ ...input, annualDistanceKm: 1000 }).length, 0);
+});
+
+test("includes low-mileage warnings in the evaluation report and comparison limitations", () => {
+  const lowMileageCosts = {
+    annualDistanceKm: 12,
+    fuelConsumptionKmPerLiter: 10,
+    fuelPricePerLiter: 6,
+    monthlyInsurance: 200,
+    annualIpva: 1200,
+    annualMaintenance: 2400,
+  };
+
+  const evaluation = evaluateVehicle({
+    id: "low-mileage",
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2020 },
+    ownershipCosts: lowMileageCosts,
+  });
+  assert.ok(evaluation.report.findings.some((finding) => finding.title === "Confira a quilometragem anual"));
+  assert.ok(evaluation.warnings.some((warning) => /inferior a 1\.000 km/.test(warning)));
+
+  const comparison = compareVehicles(
+    { id: "low-a", vehicle: { make: "Honda", model: "Civic", modelYear: 2020 }, ownershipCosts: lowMileageCosts },
+    { id: "normal-b", vehicle: { make: "Toyota", model: "Corolla", modelYear: 2021 }, ownershipCosts: { ...lowMileageCosts, annualDistanceKm: 12000 } },
+  );
+  assert.ok(comparison.limitations.some((limitation) => /Veículo A:/.test(limitation) && /inferior a 1\.000 km/.test(limitation)));
 });
