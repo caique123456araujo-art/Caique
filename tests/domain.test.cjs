@@ -256,8 +256,9 @@ test("compares vehicles by separate dimensions without inventing an overall winn
 
   assert.equal(first.askingPrice.direction, "first");
   assert.equal(first.askingPrice.difference, -5000);
-  assert.equal(first.referenceGap.direction, "first");
-  assert.equal(first.referenceGap.firstValue, -10);
+  assert.equal(first.referenceGap.direction, "second");
+  assert.equal(first.referenceGap.firstValue, 10);
+  assert.equal(first.referenceGap.secondValue, 5);
   assert.equal(first.monthlyEconomicCost.direction, "second");
   assert.equal(first.overallVerdict, "insufficient_data");
   assert.ok(first.limitations.some((item) => /Não existe vencedor geral/.test(item)));
