@@ -8,6 +8,7 @@ const {
 } = require("../.test-build/domain/vehicle/normalize.js");
 const { analyzeAskingPrice } = require("../.test-build/domain/valuation/price-analysis.js");
 const { calculateOwnershipCost } = require("../.test-build/domain/ownership/cost-calculator.js");
+const { compareVehicles } = require("../.test-build/domain/valuation/vehicle-comparison.js");
 
 test("normalizes search text without changing its meaning", () => {
   assert.equal(normalizeSearchQuery("  Honda   Civic  "), "HONDA CIVIC");
@@ -226,4 +227,60 @@ test("rejects negative optional ownership costs", () => {
     annualDistanceKm: 12000, fuelConsumptionKmPerLiter: 10, fuelPricePerLiter: 6,
     monthlyInsurance: 200, annualIpva: 1200, annualMaintenance: 2400, annualDepreciation: -1,
   }));
+});
+
+
+test("compares vehicles by separate dimensions without inventing an overall winner", () => {
+  const first = compareVehicles(
+    {
+      id: "car-a",
+      vehicle: { make: "Honda", model: "Civic", modelYear: 2020 },
+      askingPrice: 90000,
+      referencePrice: 100000,
+      ownershipCosts: {
+        annualDistanceKm: 12000, fuelConsumptionKmPerLiter: 10, fuelPricePerLiter: 6,
+        monthlyInsurance: 200, annualIpva: 1200, annualMaintenance: 2400,
+      },
+    },
+    {
+      id: "car-b",
+      vehicle: { make: "Toyota", model: "Corolla", modelYear: 2021 },
+      askingPrice: 95000,
+      referencePrice: 100000,
+      ownershipCosts: {
+        annualDistanceKm: 12000, fuelConsumptionKmPerLiter: 12, fuelPricePerLiter: 6,
+        monthlyInsurance: 220, annualIpva: 1300, annualMaintenance: 2600,
+      },
+    },
+  );
+
+  assert.equal(first.askingPrice.direction, "first");
+  assert.equal(first.askingPrice.difference, -5000);
+  assert.equal(first.referenceGap.direction, "first");
+  assert.equal(first.referenceGap.firstValue, -10);
+  assert.equal(first.monthlyEconomicCost.direction, "second");
+  assert.equal(first.overallVerdict, "insufficient_data");
+  assert.ok(first.limitations.some((item) => /Não existe vencedor geral/.test(item)));
+});
+
+test("marks comparison dimensions unavailable when inputs are missing", () => {
+  const result = compareVehicles(
+    { id: "a", vehicle: { make: "Ford", model: "Ka", modelYear: 2019 } },
+    { id: "b", vehicle: { make: "Fiat", model: "Argo", modelYear: 2020 }, askingPrice: 50000, referencePrice: 52000 },
+  );
+  assert.equal(result.askingPrice.direction, "unavailable");
+  assert.equal(result.referenceGap.direction, "unavailable");
+  assert.equal(result.monthlyEconomicCost.direction, "unavailable");
+  assert.equal(result.overallVerdict, "insufficient_data");
+});
+
+test("rejects invalid or incomplete vehicle comparisons", () => {
+  assert.throws(() => compareVehicles(
+    { id: "same", vehicle: { make: "Honda", model: "Civic", modelYear: 2020 } },
+    { id: "same", vehicle: { make: "Toyota", model: "Corolla", modelYear: 2021 } },
+  ));
+  assert.throws(() => compareVehicles(
+    { id: "a", vehicle: { make: "Honda", model: "Civic", modelYear: 2020 }, askingPrice: 90000 },
+    { id: "b", vehicle: { make: "Toyota", model: "Corolla", modelYear: 2021 } },
+  ));
 });
