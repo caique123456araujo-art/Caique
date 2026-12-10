@@ -1,6 +1,7 @@
 import type { VehicleIdentity } from "../vehicle/types";
 import {
   calculateOwnershipCost,
+  getOwnershipCostWarnings,
   type OwnershipCostBreakdown,
   type OwnershipCostInput,
 } from "../ownership/cost-calculator";
@@ -131,6 +132,23 @@ export function compareVehicles(
     "custo econômico mensal estimado",
   );
 
+  const limitations = [
+    "Não existe vencedor geral: preço, custo mensal e desvio da referência são dimensões separadas.",
+    "Referências e custos são dados fornecidos pelo usuário, não consultas externas verificadas.",
+    "Não foram ponderados estado mecânico, quilometragem, versão, região, histórico, liquidez, documentação ou risco de reparos.",
+    "Um preço menor ou custo estimado menor não comprova que o veículo seja a melhor compra.",
+    ...(
+      first.ownershipCosts
+        ? getOwnershipCostWarnings(first.ownershipCosts).map((warning) => `Veículo A: ${warning}`)
+        : []
+    ),
+    ...(
+      second.ownershipCosts
+        ? getOwnershipCostWarnings(second.ownershipCosts).map((warning) => `Veículo B: ${warning}`)
+        : []
+    ),
+  ];
+
   return {
     first: { id: first.id, vehicle: { ...first.vehicle }, ownershipCosts: firstCosts },
     second: { id: second.id, vehicle: { ...second.vehicle }, ownershipCosts: secondCosts },
@@ -138,12 +156,7 @@ export function compareVehicles(
     referenceGap,
     monthlyEconomicCost,
     overallVerdict: "insufficient_data",
-    limitations: [
-      "Não existe vencedor geral: preço, custo mensal e desvio da referência são dimensões separadas.",
-      "Referências e custos são dados fornecidos pelo usuário, não consultas externas verificadas.",
-      "Não foram ponderados estado mecânico, quilometragem, versão, região, histórico, liquidez, documentação ou risco de reparos.",
-      "Um preço menor ou custo estimado menor não comprova que o veículo seja a melhor compra.",
-    ],
+    limitations,
   };
 }
 
