@@ -18,18 +18,19 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 - Não adicionar GitHub Actions ou outros processos que consumam minutos/créditos sem necessidade.
 - Não armazenar chaves, senhas, tokens ou dados pessoais em código versionado.
 
-## Escopo inicial
+## Estado atual
 
-1. Fundação técnica e identidade visual.
-2. Cadastro e ficha de veículos.
-3. Referência de preços e avaliação de mercado.
-4. Relatórios de procedência por fornecedores autorizados.
-5. Assistente de compra e negociação.
-6. Manutenção e custo de propriedade.
-7. Ferramentas profissionais para lojistas.
+- Tela inicial demonstrativa em Expo Router.
+- Primeiros contratos de domínio para veículos e evidências.
+- Funções determinísticas iniciais para comparação de preço e custo de propriedade.
+- Nenhuma API externa, consulta por placa, autenticação, banco de dados ou pagamento conectado.
+- Build e testes ainda precisam ser executados em ambiente de desenvolvimento.
 
-## Estado
+## Próximos passos
 
-Fundação documental iniciada. Nenhuma integração externa ou consulta paga está ativa.
+1. Validar domínio com testes automatizados.
+2. Construir o primeiro fluxo utilizável com dados de demonstração claramente identificados.
+3. Validar web e Android antes de integrações externas.
+4. Avaliar fontes reais somente após verificar autorização, cobertura e custo.
 
-Consulte [docs/PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md) e [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Consulte [docs/PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/DOMAIN_CONTRACTS.md](docs/DOMAIN_CONTRACTS.md).
