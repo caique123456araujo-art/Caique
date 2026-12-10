@@ -104,6 +104,18 @@ export function evaluateVehicle(
     vehicle,
     createdAt,
     updatedAt: createdAt,
+    askingPrice: hasAskingPrice
+      ? evidence<number>(
+          "user_provided",
+          input.askingPrice!,
+          ["Preço anunciado digitado pelo usuário; não foi verificado em anúncio externo."],
+          "Informado pelo usuário",
+        )
+      : evidence<number>(
+          "not_consulted",
+          null,
+          ["Nenhum preço anunciado foi informado ou consultado."],
+        ),
     referencePrice: referenceEvidence,
     marketPrice: evidence<MoneyRange>(
       "not_consulted",
