@@ -172,3 +172,34 @@ test("marks missing asking and reference prices as not consulted", () => {
   assert.equal(result.dossier.referencePrice.status, "not_consulted");
   assert.equal(result.priceAnalysis, null);
 });
+
+
+test("creates a cautious decision report without inventing vehicle history", () => {
+  const result = evaluateVehicle({
+    id: "report-001",
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2020 },
+    askingPrice: 90000,
+    referencePrice: 100000,
+    createdAt: "2026-12-10T12:00:00.000Z",
+  });
+
+  assert.equal(result.report.dataCoverage, "insufficient");
+  assert.match(result.report.headline, /não há evidências suficientes/);
+  assert.equal(result.report.priceAssessment, "Abaixo da referência informada");
+  assert.ok(result.report.findings.some((item) => /procedência/.test(item.title.toLowerCase())));
+  assert.ok(result.report.nextSteps.some((item) => /vistoria cautelar/.test(item)));
+  assert.equal(result.dossier.auctionHistory.value, null);
+  assert.equal(result.dossier.accidentHistory.value, null);
+});
+
+test("report does not describe a below-reference price as a guaranteed opportunity", () => {
+  const result = evaluateVehicle({
+    id: "report-002",
+    vehicle: { make: "Toyota", model: "Corolla", modelYear: 2022 },
+    askingPrice: 80000,
+    referencePrice: 100000,
+  });
+
+  const priceFinding = result.report.findings.find((item) => item.title === "Comparação matemática concluída");
+  assert.match(priceFinding.detail, /não comprova oportunidade/);
+});
