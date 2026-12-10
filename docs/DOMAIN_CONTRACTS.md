@@ -6,7 +6,7 @@ Este documento descreve contratos implementados em `src/domain/` e o primeiro ca
 
 Cada informação externa ou estimada deve carregar:
 
-- `status`: `verified`, `estimated`, `partial`, `unavailable`, `not_consulted` ou `not_applicable`.
+- `status`: `verified`, `user_provided`, `estimated`, `partial`, `unavailable`, `not_consulted` ou `not_applicable`.
 - `value`: valor disponível ou `null`.
 - `source`: origem identificável ou `null`.
 - `consultedAt`: data/hora da consulta ou `null`.
@@ -18,7 +18,7 @@ Cada informação externa ou estimada deve carregar:
 
 `VehicleIdentity` identifica marca, modelo e ano-modelo, com campos opcionais para versão, ano de fabricação, combustível e transmissão.
 
-`VehicleDossier` reúne a identidade e blocos de evidência. Os campos atuais são um ponto de partida e devem evoluir por migrações/versionamento quando houver persistência.
+`VehicleDossier` reúne a identidade e blocos de evidência. `user_provided` identifica valores digitados pelo usuário, sem tratá-los como verificados por uma fonte externa. `not_consulted` indica ausência de consulta, nunca resultado negativo. Os campos atuais são um ponto de partida e devem evoluir por migrações/versionamento quando houver persistência.
 
 ## Comparação de preço
 
@@ -39,7 +39,8 @@ Os campos obrigatórios são validados como números finitos e não negativos; c
 - A comparação só é calculada quando os dois preços são fornecidos.
 - O caso de uso rejeita identidade incompleta e ano-modelo inválido.
 - O resultado identifica sua origem como `user_input_only`.
-- O relatório inclui avisos explícitos de que FIPE, histórico, restrições, leilão e sinistro não foram consultados.
+- O resultado inclui um dossiê estruturado com preço de referência, mercado, leilão, sinistro, restrições e débitos; cada bloco possui status, valor, fonte, data de consulta e notas.
+- O preço de referência manual recebe status `user_provided`; mercado e históricos permanecem `not_consulted` até existir fonte real.
 - Não existe inferência de procedência nem recomendação de compra automática.
 
 ## Entrada numérica brasileira
@@ -52,8 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- Doze testes automatizados cobrem normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro.
-- Execução isolada validada com TypeScript e Node: dez aprovados.
+- Doze testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
