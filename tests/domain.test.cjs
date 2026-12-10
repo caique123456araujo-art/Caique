@@ -1,0 +1,75 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const {
+  normalizeSearchQuery,
+  normalizePlate,
+  isSyntacticallyValidBrazilianPlate,
+} = require("../.test-build/vehicle/normalize.js");
+const { analyzeAskingPrice } = require("../.test-build/valuation/price-analysis.js");
+const { calculateOwnershipCost } = require("../.test-build/ownership/cost-calculator.js");
+
+test("normalizes search text without changing its meaning", () => {
+  assert.equal(normalizeSearchQuery("  Honda   Civic  "), "HONDA CIVIC");
+});
+
+test("normalizes and validates both Brazilian plate formats syntactically", () => {
+  assert.equal(normalizePlate("abc-1234"), "ABC1234");
+  assert.equal(isSyntacticallyValidBrazilianPlate("ABC-1234"), true);
+  assert.equal(isSyntacticallyValidBrazilianPlate("ABC1D23"), true);
+  assert.equal(isSyntacticallyValidBrazilianPlate("AB12"), false);
+});
+
+test("classifies asking price around the reference tolerance", () => {
+  assert.equal(analyzeAskingPrice(95000, 100000).position, "near_reference");
+  assert.equal(analyzeAskingPrice(94000, 100000).position, "below_reference");
+  assert.equal(analyzeAskingPrice(106000, 100000).position, "above_reference");
+  assert.equal(analyzeAskingPrice(95000, 100000).differencePercent, -5);
+});
+
+test("rejects invalid prices and tolerance", () => {
+  assert.throws(() => analyzeAskingPrice(0, 100000));
+  assert.throws(() => analyzeAskingPrice(100000, -1));
+  assert.throws(() => analyzeAskingPrice(100000, 100000, 101));
+});
+
+test("calculates monthly and annual ownership cost from user inputs", () => {
+  const result = calculateOwnershipCost({
+    annualDistanceKm: 12000,
+    fuelConsumptionKmPerLiter: 10,
+    fuelPricePerLiter: 6,
+    monthlyInsurance: 200,
+    annualIpva: 1200,
+    annualMaintenance: 2400,
+  });
+
+  assert.equal(result.monthlyFuel, 600);
+  assert.equal(result.monthlyIpva, 100);
+  assert.equal(result.monthlyMaintenance, 200);
+  assert.equal(result.totalMonthly, 1100);
+  assert.equal(result.totalAnnual, 13200);
+});
+
+test("rejects negative ownership inputs and zero fuel efficiency", () => {
+  assert.throws(() =>
+    calculateOwnershipCost({
+      annualDistanceKm: -1,
+      fuelConsumptionKmPerLiter: 10,
+      fuelPricePerLiter: 6,
+      monthlyInsurance: 200,
+      annualIpva: 1200,
+      annualMaintenance: 2400,
+    }),
+  );
+
+  assert.throws(() =>
+    calculateOwnershipCost({
+      annualDistanceKm: 12000,
+      fuelConsumptionKmPerLiter: 0,
+      fuelPricePerLiter: 6,
+      monthlyInsurance: 200,
+      annualIpva: 1200,
+      annualMaintenance: 2400,
+    }),
+  );
+});
