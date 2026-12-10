@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- Doze testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
+- Treze testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
