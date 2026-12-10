@@ -23,6 +23,10 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 4. **Integrações (futuras)**: adaptadores para fontes de preço e dados veiculares, sempre por contratos explícitos.
 5. **Backend (futuro)**: autenticação, persistência e chamadas que exijam segredos, autorização, auditoria ou controle de custos.
 
+## Segurança e confiabilidade
+
+Os controles mínimos de proveniência, privacidade, validação, integridade, auditoria futura e avaliação de fornecedores estão definidos em [SECURITY_BASELINE.md](SECURITY_BASELINE.md). Esse documento é uma diretriz; não implica que os controles de backend já estejam implementados.
+
 ## Regras arquiteturais
 
 - Chaves privadas nunca ficam no aplicativo nem no repositório.
