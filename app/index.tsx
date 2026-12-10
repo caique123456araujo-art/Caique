@@ -31,6 +31,7 @@ const modules = [
   { icon: "construct-outline" as const, title: "Saúde mecânica", desc: "Problemas e manutenção", tag: "CUIDADOS" },
   { icon: "calculator-outline" as const, title: "Custo de propriedade", desc: "Quanto o carro realmente custa", tag: "FINANCEIRO" },
   { icon: "car-sport-outline" as const, title: "Minha garagem", desc: "Acompanhe seus veículos", tag: "GARAGEM" },
+  { icon: "git-compare-outline" as const, title: "Comparar veículos", desc: "Veja onde cada opção ganha ou perde", tag: "DECISÃO" },
 ];
 
 function SectionTitle({ eyebrow, title, action }: { eyebrow: string; title: string; action?: string }) {
@@ -107,7 +108,7 @@ export default function HomeScreen() {
         <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" action="VER MÓDULOS" />
         <View style={styles.grid}>
           {modules.map((item, index) => (
-            <Pressable key={item.title} onPress={() => index === 1 || index === 4 ? router.push("/evaluate") : setNotice(index === 0 ? "A investigação por placa depende de uma fonte autorizada. Nenhuma consulta é realizada nesta versão." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
+            <Pressable key={item.title} onPress={() => index === 1 || index === 4 ? router.push("/evaluate") : index === 6 ? router.push("/compare") : setNotice(index === 0 ? "A investigação por placa depende de uma fonte autorizada. Nenhuma consulta é realizada nesta versão." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
               <View style={styles.moduleTop}>
                 <View style={styles.moduleIcon}><Ionicons name={item.icon} size={21} color={C.accent} /></View>
                 <Ionicons name="arrow-up-right" size={16} color={C.muted} />
