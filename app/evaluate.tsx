@@ -232,6 +232,25 @@ export default function EvaluateScreen() {
             <Text style={styles.resultEyebrow}>RESULTADO DA AVALIAÇÃO</Text>
             <Text style={styles.resultTitle}>{result.vehicle.make} {result.vehicle.model} · {result.vehicle.modelYear}</Text>
 
+            <View style={styles.reportCard}>
+              <Text style={styles.reportEyebrow}>SÍNTESE PARA DECISÃO</Text>
+              <Text style={styles.reportHeadline}>{result.report.headline}</Text>
+              <Text style={styles.reportAssessment}>Preço: {result.report.priceAssessment}</Text>
+              {result.report.findings.map((finding, index) => (
+                <View key={index} style={styles.reportFinding}>
+                  <Text style={styles.reportFindingTitle}>
+                    {finding.level === "attention" ? "ATENÇÃO · " : "INFORMAÇÃO · "}{finding.title}
+                  </Text>
+                  <Text style={styles.reportFindingDetail}>{finding.detail}</Text>
+                </View>
+              ))}
+              <Text style={styles.reportNextTitle}>PRÓXIMOS PASSOS ANTES DA COMPRA</Text>
+              {result.report.nextSteps.map((step, index) => (
+                <Text key={step} style={styles.reportNextStep}>{index + 1}. {step}</Text>
+              ))}
+              <Text style={styles.hint}>Cobertura insuficiente: este relatório organiza os dados informados, mas não substitui consultas oficiais, vistoria ou avaliação profissional.</Text>
+            </View>
+
             {result.priceAnalysis ? (
               <View style={styles.resultBlock}>
                 <Text style={styles.resultLabel}>Preço anunciado em relação à referência</Text>
@@ -321,6 +340,15 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   error: { color: "#FF9C9C", fontSize: 12, lineHeight: 18, marginBottom: 12 },
   resultCard: { backgroundColor: C.panel2, borderWidth: 1, borderColor: "#405A43", borderRadius: 18, padding: 18, marginBottom: 22 },
+  reportCard: { backgroundColor: "#0D1A20", borderWidth: 1, borderColor: "#496044", borderRadius: 14, padding: 14, marginBottom: 14 },
+  reportEyebrow: { color: C.accent, fontSize: 9, fontWeight: "900", letterSpacing: 1.2 },
+  reportHeadline: { color: C.text, fontSize: 16, fontWeight: "800", lineHeight: 22, marginTop: 8 },
+  reportAssessment: { color: C.accent, fontSize: 12, fontWeight: "800", marginTop: 7 },
+  reportFinding: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10, marginTop: 10 },
+  reportFindingTitle: { color: "#DCE7F1", fontSize: 10, fontWeight: "900" },
+  reportFindingDetail: { color: C.muted, fontSize: 10, lineHeight: 16, marginTop: 4 },
+  reportNextTitle: { color: C.accent, fontSize: 9, fontWeight: "900", letterSpacing: 1, marginTop: 15, marginBottom: 6 },
+  reportNextStep: { color: "#C7D2DF", fontSize: 10, lineHeight: 16, marginTop: 5 },
   resultEyebrow: { color: C.accent, fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
   resultTitle: { color: C.text, fontSize: 19, fontWeight: "800", marginTop: 7, marginBottom: 15 },
   resultBlock: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 14, marginTop: 4, paddingBottom: 8 },
