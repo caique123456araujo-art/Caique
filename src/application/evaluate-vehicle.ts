@@ -105,27 +105,27 @@ export function evaluateVehicle(
     createdAt,
     updatedAt: createdAt,
     referencePrice: referenceEvidence,
-    marketPrice: evidence(
+    marketPrice: evidence<MoneyRange>(
       "not_consulted",
       null,
       ["Nenhuma amostra de anúncios ou pesquisa de mercado foi consultada."],
     ),
-    auctionHistory: evidence(
+    auctionHistory: evidence<boolean>(
       "not_consulted",
       null,
       ["Histórico de leilão não consultado; ausência de dados não significa ausência de leilão."],
     ),
-    accidentHistory: evidence(
+    accidentHistory: evidence<boolean>(
       "not_consulted",
       null,
       ["Histórico de sinistro não consultado; ausência de dados não significa ausência de sinistro."],
     ),
-    restrictions: evidence(
+    restrictions: evidence<string[]>(
       "not_consulted",
       null,
       ["Restrições administrativas ou judiciais não consultadas."],
     ),
-    debts: evidence(
+    debts: evidence<number>(
       "not_consulted",
       null,
       ["Débitos e tributos não consultados."],
