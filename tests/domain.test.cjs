@@ -285,3 +285,89 @@ test("rejects invalid or incomplete vehicle comparisons", () => {
     { id: "b", vehicle: { make: "Toyota", model: "Corolla", modelYear: 2021 } },
   ));
 });
+
+const {
+  assessMechanicalFindings,
+  validateMechanicalFinding,
+  validateRepairCostEstimate,
+  validateMaintenanceRecommendation,
+} = require("../.test-build/domain/mechanical/mechanical-knowledge.js");
+
+const mechanicalSource = {
+  kind: "manufacturer_bulletin",
+  title: "Boletim técnico demonstrativo",
+  publisher: "Fabricante demonstrativo",
+  url: "https://example.com/boletim",
+  accessedAt: "2026-12-10T12:00:00.000Z",
+  publishedAt: "2026-11-01T00:00:00.000Z",
+  country: "Brasil",
+};
+
+const mechanicalFinding = {
+  id: "finding-001",
+  title: "Desgaste prematuro em componente demonstrativo",
+  component: "Suspensão",
+  symptoms: ["Ruído em piso irregular"],
+  operatingConditions: ["Baixa velocidade em piso irregular"],
+  applicability: { make: "Honda", model: "Civic", modelYearFrom: 2018, modelYearTo: 2020 },
+  severity: "moderate",
+  severityBasis: "Classificação demonstrativa; requer inspeção presencial.",
+  source: mechanicalSource,
+  limitations: ["Exemplo de contrato, não é uma alegação sobre veículos reais."],
+};
+
+test("does not promote an isolated owner report to a confirmed defect", () => {
+  const result = assessMechanicalFindings(
+    { make: "Honda", model: "Civic", modelYear: 2019 },
+    [{ ...mechanicalFinding, source: { ...mechanicalSource, kind: "owner_report" } }],
+  )[0];
+  assert.equal(result.evidenceLevel, "reported");
+});
+
+test("classifies official technical evidence without claiming an individual car is defective", () => {
+  const result = assessMechanicalFindings(
+    { make: "Honda", model: "Civic", modelYear: 2019 },
+    [mechanicalFinding],
+  )[0];
+  assert.equal(result.evidenceLevel, "official_or_technical");
+  assert.equal(result.appliesToVehicle, true);
+});
+
+test("does not apply a mechanical finding outside its model-year range", () => {
+  const result = assessMechanicalFindings(
+    { make: "Honda", model: "Civic", modelYear: 2022 },
+    [mechanicalFinding],
+  )[0];
+  assert.equal(result.appliesToVehicle, false);
+});
+
+test("requires an identifiable dated source for mechanical findings", () => {
+  assert.throws(() => validateMechanicalFinding({
+    ...mechanicalFinding,
+    source: { ...mechanicalSource, url: "", accessedAt: "" },
+  }));
+});
+
+test("rejects recurrence claims without a valid sample and methodology", () => {
+  assert.throws(() => validateMechanicalFinding({
+    ...mechanicalFinding,
+    recurrence: { sampleSize: 0, observedCases: 0, methodology: "" },
+  }));
+});
+
+test("keeps repair costs as sourced regional estimates with ordered ranges", () => {
+  assert.throws(() => validateRepairCostEstimate({
+    currency: "BRL", minimum: 3000, reference: 2000, maximum: 4000,
+    region: "Salvador-BA", validAt: "2026-12-10", source: "Orçamento demonstrativo", notes: [],
+  }));
+});
+
+test("requires a source and applicability for maintenance recommendations", () => {
+  assert.throws(() => validateMaintenanceRecommendation({
+    task: "Troca de fluido",
+    applicability: mechanicalFinding.applicability,
+    source: { ...mechanicalSource, url: "http://insecure.example.com" },
+    intervalKm: 10000,
+    notes: [],
+  }));
+});
