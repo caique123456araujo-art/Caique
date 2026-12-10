@@ -112,3 +112,15 @@ A classificação da evidência é deliberadamente conservadora:
 Recorrência só pode ser registrada com tamanho de amostra, número de casos observados e metodologia. O contrato não calcula nem inventa uma taxa. Estimativas de reparo exigem faixa ordenada, região, data de validade e fonte. Recomendações de manutenção exigem aplicabilidade, fonte e intervalo por quilometragem e/ou tempo. O módulo não produz diagnóstico remoto nem substitui inspeção presencial.
 
 Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo e fonte de manutenção. A execução anterior confirmou 27 testes aprovados; seis testes adicionais cobrem limites da tolerância de preço, separação do financiamento, aplicabilidade por geração/código do motor e cenários válidos dos contratos mecânicos. Esses seis testes adicionais ainda precisam ser executados.
+
+
+## Caso de uso: investigação do conhecimento mecânico
+
+`investigateMechanicalKnowledge` organiza uma lista de achados previamente cadastrados para uma identidade veicular. A função:
+- valida identidade e identificadores únicos dos achados;
+- separa registros compatíveis da configuração informada dos que não correspondem;
+- contabiliza os níveis de evidência sem elevar relatos a confirmações;
+- diferencia base vazia, base sem correspondência e base com registros correspondentes;
+- apresenta limitações e próximos passos de inspeção.
+
+Este caso de uso não consulta internet, fabricantes, oficinas, recalls ou bases externas. Uma correspondência indica apenas que a documentação se aplica à configuração declarada; não diagnostica o veículo individual. Uma base vazia ou sem correspondências nunca deve ser exibida como “sem defeitos” ou “sem recalls”. A próxima etapa é alimentar a base somente com documentos legítimos, rastreáveis, datados e revisados.
