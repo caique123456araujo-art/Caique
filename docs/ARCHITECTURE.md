@@ -39,11 +39,11 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 ## Estado atual
 
 - A tela inicial em `app/index.tsx` encaminha a busca e os módulos de preço/custos para `app/evaluate.tsx`.
-- A rota `app/evaluate.tsx` permite informar veículo, preço anunciado, referência manual e custos de propriedade; exibe o resultado e as limitações.
+- A rota `app/evaluate.tsx` permite informar veículo, preço anunciado, referência manual e custos de propriedade; exibe resultado, limitações e um painel de status das evidências do dossiê.
 - Os contratos e cálculos puros estão em `src/domain/`.
 - O caso de uso `evaluateVehicle` está em `src/application/evaluate-vehicle.ts`. Ele só combina dados informados pelo usuário e deixa explícito que nenhuma consulta externa ocorreu.
-- A suíte contém dez testes e foi compilada/executada localmente: dez aprovados, nenhum falhou.
-- Essa validação foi isolada dos pacotes Expo; o typecheck completo e o runtime do aplicativo ainda não foram verificados.
+- A suíte contém doze testes definidos. A execução completa após as últimas alterações ainda não foi realizada.
+- O typecheck completo e o runtime do aplicativo ainda não foram verificados.
 - Não há backend, autenticação, persistência, fornecedor externo ou pagamento conectado.
 
 ## Custos e CI
