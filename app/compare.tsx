@@ -83,10 +83,11 @@ function buildCosts(data:VehicleFormData,label:string):OwnershipCostInput|undefi
 }
 function buildCandidate(id:string,data:VehicleFormData):VehicleComparisonCandidate {
   if(Boolean(data.price.trim())!==Boolean(data.reference.trim()))throw new Error(`Veículo ${id}: informe preço anunciado e referência juntos, ou deixe ambos vazios.`);
+  const ownershipCosts=buildCosts(data,id);
   return {
     id,vehicle:{make:data.make.trim(),model:data.model.trim(),modelYear:parseBrazilianNumber(data.year)},
     ...(data.price.trim()?{askingPrice:parseBrazilianNumber(data.price),referencePrice:parseBrazilianNumber(data.reference)}:{}),
-    ...(buildCosts(data,id)?{ownershipCosts:buildCosts(data,id)}:{}),
+    ...(ownershipCosts?{ownershipCosts}:{}),
   };
 }
 
