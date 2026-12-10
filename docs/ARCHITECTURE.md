@@ -39,8 +39,10 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 
 - A interface inicial está em `app/index.tsx` e permanece demonstrativa.
 - Os primeiros contratos de veículo/evidência e cálculos puros estão em `src/domain/`.
+- Há uma suíte inicial de seis testes de domínio em `tests/domain.test.cjs`, executada pelo comando `npm run test:domain`.
+- A suíte foi validada isoladamente com TypeScript e Node; ainda falta executá-la no checkout completo do aplicativo.
 - Não há backend, autenticação, persistência, fornecedor externo ou pagamento conectado.
-- A aplicação ainda precisa de instalação de dependências, typecheck e validação real em web/dispositivo.
+- A aplicação ainda precisa de instalação de dependências, typecheck completo e validação real em web/dispositivo.
 
 ## Custos e CI
 
@@ -51,8 +53,9 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 
 ## Próximas etapas
 
-1. Validar os contratos e cálculos do domínio com testes automatizados.
-2. Criar casos de uso e estados demonstrativos para o primeiro fluxo de avaliação.
+1. Executar a suíte de domínio e o typecheck no checkout completo do aplicativo.
+2. Expandir testes para casos-limite e validar contratos.
+3. Criar casos de uso e estados demonstrativos para o primeiro fluxo de avaliação.
 3. Conectar a interface aos casos de uso sem alterar a identidade visual sem aprovação.
 4. Validar navegador e Android; depois iOS.
 5. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
