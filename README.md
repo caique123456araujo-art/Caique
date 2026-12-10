@@ -15,23 +15,25 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 - Nenhuma informação de procedência será inventada ou tratada como garantia absoluta.
 - Separar dados observados, estimativas e recomendações geradas por IA.
 - Privacidade, LGPD, segurança e rastreabilidade desde o início.
-- Não adicionar GitHub Actions ou outros processos que consumam minutos/créditos sem necessidade.
+- Não adicionar GitHub Actions ou processos que consumam minutos/créditos sem necessidade.
 - Não armazenar chaves, senhas, tokens ou dados pessoais em código versionado.
 
 ## Estado atual
 
-- Tela inicial demonstrativa em Expo Router.
-- Primeiros contratos de domínio para veículos e evidências.
-- Funções determinísticas iniciais para comparação de preço e custo de propriedade.
-- Seis testes iniciais de domínio e comando local `npm run test:domain`.
+- Tela inicial demonstrativa em Expo Router; interface ainda não conectada ao fluxo de avaliação.
+- Contratos iniciais de veículo e evidências em `src/domain/`.
+- Comparação determinística de preço e calculadora de custo de propriedade.
+- Primeiro caso de uso em `src/application/evaluate-vehicle.ts`, que combina entradas do usuário sem alegar consultas externas.
+- Dez testes automatizados em `tests/domain.test.cjs`, executáveis por `npm run test:domain`.
+- TypeScript e os dez testes foram executados localmente com sucesso em ambiente isolado.
 - Nenhuma API externa, consulta real por placa, autenticação, banco de dados ou pagamento conectado.
-- A suíte foi verificada isoladamente; ainda falta executar typecheck e testes no checkout completo e validar o app em web/dispositivo.
+- O typecheck completo do aplicativo Expo e a validação em web/dispositivo ainda estão pendentes.
 
 ## Próximos passos
 
-1. Validar domínio com testes automatizados.
-2. Construir o primeiro fluxo utilizável com dados de demonstração claramente identificados.
+1. Integrar o caso de uso à interface, após validar a experiência visual.
+2. Completar typecheck e validação do aplicativo Expo.
 3. Validar web e Android antes de integrações externas.
-4. Avaliar fontes reais somente após verificar autorização, cobertura e custo.
+4. Avaliar fontes reais somente após verificar autorização, cobertura, qualidade e custo unitário.
 
 Consulte [docs/PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/DOMAIN_CONTRACTS.md](docs/DOMAIN_CONTRACTS.md).
