@@ -53,7 +53,7 @@ export default function HomeScreen() {
 
   function startSearch() {
     if (!normalized) {
-      setNotice("Digite uma placa ou modelo para começar.");
+      setNotice("Digite uma marca ou modelo para começar.");
       return;
     }
     router.push({ pathname: "/evaluate", params: { query: normalized } });
@@ -91,7 +91,7 @@ export default function HomeScreen() {
               returnKeyType="search"
               onSubmitEditing={startSearch}
               style={styles.searchInput}
-              accessibilityLabel="Placa ou modelo do veículo"
+              accessibilityLabel="Marca ou modelo do veículo"
             />
             <Pressable onPress={startSearch} style={styles.searchButton} accessibilityRole="button">
               <Ionicons name="arrow-forward" size={20} color={C.bg} />
