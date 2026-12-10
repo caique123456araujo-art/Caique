@@ -24,6 +24,8 @@ export interface OwnershipCostBreakdown {
   monthlyDepreciation: number;
   totalMonthly: number;
   totalAnnual: number;
+  monthlyEconomicCost: number;
+  annualEconomicCost: number;
 }
 
 export function calculateOwnershipCost(
@@ -75,9 +77,12 @@ export function calculateOwnershipCost(
   const monthlyLicensing = (input.annualLicensing ?? 0) / 12;
   const monthlyDepreciation = (input.annualDepreciation ?? 0) / 12;
 
-  const totalMonthly =
+  const monthlyCashOutflow =
     monthlyFuel + monthlyInsurance + monthlyIpva + monthlyMaintenance +
-    monthlyFinancing + monthlyParking + monthlyTolls + monthlyLicensing + monthlyDepreciation;
+    monthlyFinancing + monthlyParking + monthlyTolls + monthlyLicensing;
+  const monthlyEconomicCost =
+    monthlyFuel + monthlyInsurance + monthlyIpva + monthlyMaintenance +
+    monthlyParking + monthlyTolls + monthlyLicensing + monthlyDepreciation;
 
   return {
     monthlyFuel: round(monthlyFuel),
@@ -89,8 +94,10 @@ export function calculateOwnershipCost(
     monthlyTolls: round(monthlyTolls),
     monthlyLicensing: round(monthlyLicensing),
     monthlyDepreciation: round(monthlyDepreciation),
-    totalMonthly: round(totalMonthly),
-    totalAnnual: round(totalMonthly * 12),
+    totalMonthly: round(monthlyCashOutflow),
+    totalAnnual: round(monthlyCashOutflow * 12),
+    monthlyEconomicCost: round(monthlyEconomicCost),
+    annualEconomicCost: round(monthlyEconomicCost * 12),
   };
 }
 
