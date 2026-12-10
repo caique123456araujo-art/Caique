@@ -21,27 +21,34 @@ export interface OwnershipCostBreakdown {
 export function calculateOwnershipCost(
   input: OwnershipCostInput,
 ): OwnershipCostBreakdown {
-  const nonNegativeFields: Array<keyof OwnershipCostInput> = [
+  const requiredAmounts: Array<keyof Omit<OwnershipCostInput, "monthlyFinancing" | "fuelConsumptionKmPerLiter">> = [
     "annualDistanceKm",
     "fuelPricePerLiter",
     "monthlyInsurance",
     "annualIpva",
     "annualMaintenance",
-    "monthlyFinancing",
   ];
 
-  for (const field of nonNegativeFields) {
+  for (const field of requiredAmounts) {
     const value = input[field];
-    if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
-      throw new Error(`${field} deve ser um número igual ou maior que zero.`);
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+      throw new Error(`${field} deve ser um número finito igual ou maior que zero.`);
     }
   }
 
   if (
+    typeof input.fuelConsumptionKmPerLiter !== "number" ||
     !Number.isFinite(input.fuelConsumptionKmPerLiter) ||
     input.fuelConsumptionKmPerLiter <= 0
   ) {
-    throw new Error("O consumo deve ser maior que zero km/l.");
+    throw new Error("O consumo deve ser um número finito maior que zero km/l.");
+  }
+
+  if (
+    input.monthlyFinancing !== undefined &&
+    (!Number.isFinite(input.monthlyFinancing) || input.monthlyFinancing < 0)
+  ) {
+    throw new Error("A parcela do financiamento deve ser igual ou maior que zero.");
   }
 
   const monthlyFuel =
