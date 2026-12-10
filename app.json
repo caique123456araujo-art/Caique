@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Auto Intelligence",
+    "slug": "auto-intelligence",
+    "scheme": "autointelligence",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.autointelligence.app"
+    },
+    "android": {
+      "package": "br.com.autointelligence.app"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
