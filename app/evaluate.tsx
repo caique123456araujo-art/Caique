@@ -1,6 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
-  Alert,
   KeyboardTypeOptions,
   Pressable,
   ScrollView,
@@ -76,7 +75,7 @@ function Field({
 function Section({ title, description, children }: {
   title: string;
   description?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <View style={styles.section}>
