@@ -88,6 +88,8 @@ test("builds a transparent vehicle evaluation from user-provided inputs", () => 
 
   assert.equal(result.priceAnalysis.position, "near_reference");
   assert.equal(result.dataStatus, "user_input_only");
+  assert.equal(result.dossier.askingPrice.status, "user_provided");
+  assert.equal(result.dossier.askingPrice.value, 98000);
   assert.equal(result.dossier.referencePrice.status, "user_provided");
   assert.equal(result.dossier.referencePrice.value.reference, 100000);
   assert.equal(result.dossier.marketPrice.status, "not_consulted");
@@ -155,4 +157,18 @@ test("rejects malformed Brazilian numeric input", () => {
   assert.throws(() => parseBrazilianNumber(""));
   assert.throws(() => parseBrazilianNumber("12,3,4"));
   assert.throws(() => parseBrazilianNumber("abc"));
+});
+
+
+test("marks missing asking and reference prices as not consulted", () => {
+  const result = evaluateVehicle({
+    id: "demo-004",
+    vehicle: { make: "Toyota", model: "Corolla", modelYear: 2022 },
+    createdAt: "2026-12-10T12:00:00.000Z",
+  });
+
+  assert.equal(result.dossier.askingPrice.status, "not_consulted");
+  assert.equal(result.dossier.askingPrice.value, null);
+  assert.equal(result.dossier.referencePrice.status, "not_consulted");
+  assert.equal(result.priceAnalysis, null);
 });
