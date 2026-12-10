@@ -36,4 +36,4 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 3. Validar web e Android antes de integrações externas.
 4. Avaliar fontes reais somente após verificar autorização, cobertura, qualidade e custo unitário.
 
-Consulte [docs/PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/DOMAIN_CONTRACTS.md](docs/DOMAIN_CONTRACTS.md).
+Consulte [docs/PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DOMAIN_CONTRACTS.md](docs/DOMAIN_CONTRACTS.md) e o [baseline de segurança e confiabilidade](docs/SECURITY_BASELINE.md).
