@@ -44,7 +44,7 @@ function VehicleCard({title,data,onChange}:{title:string;data:VehicleFormData;on
       {f("price","Preço anunciado (R$)","Ex.: 98.000",true)}{f("reference","Referência de preço (R$)","Ex.: 100.000",true)}
     </View>
     <View style={styles.subsection}><Text style={styles.subheading}>CUSTO DE PROPRIEDADE</Text><Text style={styles.hint}>Opcional. Para calcular, preencha os seis campos principais. Os campos adicionais podem ficar vazios.</Text>
-      {f("annualKm","Quilometragem anual (km)","Ex.: 12.000",true)}
+      {f("annualKm","Quilometragem anual (km)","Ex.: 12.000",true,"Informe o total anual em quilômetros. Ex.: 12.000 significa doze mil km por ano; não digite apenas 12.")}
       {f("consumption","Consumo médio (km/l)","Ex.: 10,5",true)}
       {f("fuelPrice","Combustível por litro (R$)","Ex.: 6,20",true)}
       {f("insurance","Seguro mensal (R$)","Ex.: 250",true)}
