@@ -6,6 +6,10 @@ export interface OwnershipCostInput {
   annualIpva: number;
   annualMaintenance: number;
   monthlyFinancing?: number;
+  monthlyParking?: number;
+  monthlyTolls?: number;
+  annualLicensing?: number;
+  annualDepreciation?: number;
 }
 
 export interface OwnershipCostBreakdown {
@@ -14,6 +18,10 @@ export interface OwnershipCostBreakdown {
   monthlyIpva: number;
   monthlyMaintenance: number;
   monthlyFinancing: number;
+  monthlyParking: number;
+  monthlyTolls: number;
+  monthlyLicensing: number;
+  monthlyDepreciation: number;
   totalMonthly: number;
   totalAnnual: number;
 }
@@ -44,11 +52,15 @@ export function calculateOwnershipCost(
     throw new Error("O consumo deve ser um número finito maior que zero km/l.");
   }
 
-  if (
-    input.monthlyFinancing !== undefined &&
-    (!Number.isFinite(input.monthlyFinancing) || input.monthlyFinancing < 0)
-  ) {
-    throw new Error("A parcela do financiamento deve ser igual ou maior que zero.");
+  const optionalAmounts: Array<keyof Pick<OwnershipCostInput, "monthlyFinancing" | "monthlyParking" | "monthlyTolls" | "annualLicensing" | "annualDepreciation">> = [
+    "monthlyFinancing", "monthlyParking", "monthlyTolls", "annualLicensing", "annualDepreciation",
+  ];
+
+  for (const field of optionalAmounts) {
+    const value = input[field];
+    if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
+      throw new Error(`${field} deve ser um número finito igual ou maior que zero.`);
+    }
   }
 
   const monthlyFuel =
@@ -58,13 +70,14 @@ export function calculateOwnershipCost(
   const monthlyIpva = input.annualIpva / 12;
   const monthlyMaintenance = input.annualMaintenance / 12;
   const monthlyFinancing = input.monthlyFinancing ?? 0;
+  const monthlyParking = input.monthlyParking ?? 0;
+  const monthlyTolls = input.monthlyTolls ?? 0;
+  const monthlyLicensing = (input.annualLicensing ?? 0) / 12;
+  const monthlyDepreciation = (input.annualDepreciation ?? 0) / 12;
 
   const totalMonthly =
-    monthlyFuel +
-    monthlyInsurance +
-    monthlyIpva +
-    monthlyMaintenance +
-    monthlyFinancing;
+    monthlyFuel + monthlyInsurance + monthlyIpva + monthlyMaintenance +
+    monthlyFinancing + monthlyParking + monthlyTolls + monthlyLicensing + monthlyDepreciation;
 
   return {
     monthlyFuel: round(monthlyFuel),
@@ -72,6 +85,10 @@ export function calculateOwnershipCost(
     monthlyIpva: round(monthlyIpva),
     monthlyMaintenance: round(monthlyMaintenance),
     monthlyFinancing: round(monthlyFinancing),
+    monthlyParking: round(monthlyParking),
+    monthlyTolls: round(monthlyTolls),
+    monthlyLicensing: round(monthlyLicensing),
+    monthlyDepreciation: round(monthlyDepreciation),
     totalMonthly: round(totalMonthly),
     totalAnnual: round(totalMonthly * 12),
   };
