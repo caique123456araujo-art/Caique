@@ -28,6 +28,20 @@ export interface OwnershipCostBreakdown {
   annualEconomicCost: number;
 }
 
+/**
+ * Returns non-blocking plausibility warnings for user-provided cost inputs.
+ * Very low annual mileage can be valid, so it is never rejected automatically.
+ */
+export function getOwnershipCostWarnings(input: OwnershipCostInput): string[] {
+  if (input.annualDistanceKm >= 0 && input.annualDistanceKm < 1000) {
+    return [
+      "A quilometragem anual informada é inferior a 1.000 km. Confira se você digitou o total anual correto (por exemplo, 12.000 km, e não 12 km). Se o valor for intencional, o cálculo continuará usando exatamente o número informado.",
+    ];
+  }
+
+  return [];
+}
+
 export function calculateOwnershipCost(
   input: OwnershipCostInput,
 ): OwnershipCostBreakdown {
