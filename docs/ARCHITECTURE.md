@@ -9,16 +9,17 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 ## Estrutura existente
 
 - `app/`: rotas e telas Expo Router. A tela inicial atual é demonstrativa.
-- `src/domain/`: regras puras e contratos do domínio, sem dependência de React Native.
+- `src/domain/`: tipos, validações e cálculos puros, sem dependência de React Native.
+- `src/application/`: casos de uso que coordenam o domínio.
+- `tests/`: testes automatizados de domínio e aplicação.
 - `docs/`: escopo, decisões e contratos arquiteturais.
-- `backend/`: ainda não implementado.
-- `integrations/`: ainda não implementado.
+- Backend e integrações externas: ainda não implementados.
 
 ## Camadas e limites
 
-1. **Apresentação (`app/`)**: recebe entradas, exibe estados e chama funções de aplicação/domínio. Não deve conter regras financeiras nem credenciais.
+1. **Apresentação (`app/`)**: recebe entradas, exibe estados e chama casos de uso. Não deve conter regras financeiras nem credenciais.
 2. **Domínio (`src/domain/`)**: tipos canônicos, normalização, validações e cálculos determinísticos. Não importa componentes, APIs ou bibliotecas de interface.
-3. **Aplicação (futura)**: coordena casos de uso, cache e repositórios sem acoplar telas a fornecedores.
+3. **Aplicação (`src/application/`)**: coordena casos de uso sem acoplar telas a fornecedores. O primeiro caso é `evaluateVehicle`.
 4. **Integrações (futuras)**: adaptadores para fontes de preço e dados veiculares, sempre por contratos explícitos.
 5. **Backend (futuro)**: autenticação, persistência e chamadas que exijam segredos, autorização, auditoria ou controle de custos.
 
@@ -37,12 +38,12 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 
 ## Estado atual
 
-- A interface inicial está em `app/index.tsx` e permanece demonstrativa.
-- Os primeiros contratos de veículo/evidência e cálculos puros estão em `src/domain/`.
-- Há uma suíte inicial de seis testes de domínio em `tests/domain.test.cjs`, executada pelo comando `npm run test:domain`.
-- A suíte foi validada isoladamente com TypeScript e Node; ainda falta executá-la no checkout completo do aplicativo.
+- A interface inicial está em `app/index.tsx` e permanece demonstrativa; ainda não foi conectada ao caso de uso.
+- Os contratos e cálculos puros estão em `src/domain/`.
+- O caso de uso `evaluateVehicle` está em `src/application/evaluate-vehicle.ts`. Ele só combina dados informados pelo usuário e deixa explícito que nenhuma consulta externa ocorreu.
+- A suíte contém dez testes e foi compilada/executada localmente: dez aprovados, nenhum falhou.
+- Essa validação foi isolada dos pacotes Expo; o typecheck completo e o runtime do aplicativo ainda não foram verificados.
 - Não há backend, autenticação, persistência, fornecedor externo ou pagamento conectado.
-- A aplicação ainda precisa de instalação de dependências, typecheck completo e validação real em web/dispositivo.
 
 ## Custos e CI
 
@@ -53,9 +54,7 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 
 ## Próximas etapas
 
-1. Executar a suíte de domínio e o typecheck no checkout completo do aplicativo.
-2. Expandir testes para casos-limite e validar contratos.
-3. Criar casos de uso e estados demonstrativos para o primeiro fluxo de avaliação.
-3. Conectar a interface aos casos de uso sem alterar a identidade visual sem aprovação.
-4. Validar navegador e Android; depois iOS.
-5. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
+1. Conectar a interface ao caso de uso sem misturar regras de negócio à tela.
+2. Validar o typecheck completo e o runtime Expo.
+3. Testar navegador e Android; depois iOS.
+4. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
