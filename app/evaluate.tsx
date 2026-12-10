@@ -107,6 +107,10 @@ export default function EvaluateScreen() {
   const [annualIpva, setAnnualIpva] = useState("");
   const [annualMaintenance, setAnnualMaintenance] = useState("");
   const [monthlyFinancing, setMonthlyFinancing] = useState("");
+  const [monthlyParking, setMonthlyParking] = useState("");
+  const [monthlyTolls, setMonthlyTolls] = useState("");
+  const [annualLicensing, setAnnualLicensing] = useState("");
+  const [annualDepreciation, setAnnualDepreciation] = useState("");
   const [result, setResult] = useState<VehicleEvaluation | null>(null);
   const [error, setError] = useState("");
 
@@ -119,6 +123,10 @@ export default function EvaluateScreen() {
       annualIpva,
       annualMaintenance,
       monthlyFinancing,
+      monthlyParking,
+      monthlyTolls,
+      annualLicensing,
+      annualDepreciation,
     ].some((value) => value.trim().length > 0),
     [
       annualDistanceKm,
@@ -128,6 +136,10 @@ export default function EvaluateScreen() {
       annualIpva,
       annualMaintenance,
       monthlyFinancing,
+      monthlyParking,
+      monthlyTolls,
+      annualLicensing,
+      annualDepreciation,
     ],
   );
 
@@ -156,9 +168,11 @@ export default function EvaluateScreen() {
           monthlyInsurance: parseBrazilianNumber(monthlyInsurance),
           annualIpva: parseBrazilianNumber(annualIpva),
           annualMaintenance: parseBrazilianNumber(annualMaintenance),
-          ...(monthlyFinancing.trim()
-            ? { monthlyFinancing: parseBrazilianNumber(monthlyFinancing) }
-            : {}),
+          ...(monthlyFinancing.trim() ? { monthlyFinancing: parseBrazilianNumber(monthlyFinancing) } : {}),
+          ...(monthlyParking.trim() ? { monthlyParking: parseBrazilianNumber(monthlyParking) } : {}),
+          ...(monthlyTolls.trim() ? { monthlyTolls: parseBrazilianNumber(monthlyTolls) } : {}),
+          ...(annualLicensing.trim() ? { annualLicensing: parseBrazilianNumber(annualLicensing) } : {}),
+          ...(annualDepreciation.trim() ? { annualDepreciation: parseBrazilianNumber(annualDepreciation) } : {}),
         };
       }
 
@@ -219,6 +233,10 @@ export default function EvaluateScreen() {
           <Field label="IPVA anual (R$)" value={annualIpva} onChangeText={setAnnualIpva} placeholder="Ex.: 2.400" keyboardType="decimal-pad" />
           <Field label="Manutenção anual estimada (R$)" value={annualMaintenance} onChangeText={setAnnualMaintenance} placeholder="Ex.: 3.000" keyboardType="decimal-pad" />
           <Field label="Parcela mensal do financiamento (R$)" value={monthlyFinancing} onChangeText={setMonthlyFinancing} placeholder="Opcional" keyboardType="decimal-pad" />
+          <Field label="Estacionamento mensal (R$)" value={monthlyParking} onChangeText={setMonthlyParking} placeholder="Opcional" keyboardType="decimal-pad" />
+          <Field label="Pedágios mensais (R$)" value={monthlyTolls} onChangeText={setMonthlyTolls} placeholder="Opcional" keyboardType="decimal-pad" />
+          <Field label="Licenciamento e taxas anuais (R$)" value={annualLicensing} onChangeText={setAnnualLicensing} placeholder="Opcional" keyboardType="decimal-pad" />
+          <Field label="Depreciação anual estimada (R$)" value={annualDepreciation} onChangeText={setAnnualDepreciation} placeholder="Opcional" keyboardType="decimal-pad" hint="Estimativa informada por você; não é previsão garantida de revenda." />
         </Section>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -280,6 +298,10 @@ export default function EvaluateScreen() {
                   <Text style={styles.costRow}>IPVA  {money(result.ownershipCosts.monthlyIpva)}</Text>
                   <Text style={styles.costRow}>Manutenção  {money(result.ownershipCosts.monthlyMaintenance)}</Text>
                   <Text style={styles.costRow}>Financiamento  {money(result.ownershipCosts.monthlyFinancing)}</Text>
+                  <Text style={styles.costRow}>Estacionamento  {money(result.ownershipCosts.monthlyParking)}</Text>
+                  <Text style={styles.costRow}>Pedágios  {money(result.ownershipCosts.monthlyTolls)}</Text>
+                  <Text style={styles.costRow}>Licenciamento e taxas  {money(result.ownershipCosts.monthlyLicensing)}</Text>
+                  <Text style={styles.costRow}>Depreciação estimada  {money(result.ownershipCosts.monthlyDepreciation)}</Text>
                 </View>
               </View>
             ) : null}
