@@ -42,13 +42,17 @@ Os campos obrigatórios são validados como números finitos e não negativos; c
 - O relatório inclui avisos explícitos de que FIPE, histórico, restrições, leilão e sinistro não foram consultados.
 - Não existe inferência de procedência nem recomendação de compra automática.
 
+## Entrada numérica brasileira
+
+`parseBrazilianNumber` interpreta valores no padrão brasileiro, incluindo separador de milhar por ponto e decimal por vírgula. Também aceita ponto decimal quando não há ambiguidade com um agrupamento de milhar. Entradas malformadas são rejeitadas; os formulários devem usar essa função em vez de conversões permissivas.
+
 ## Normalização de pesquisa
 
 As funções de normalização limpam texto e placa. A validação de placa é apenas sintática; não consulta cadastro, não comprova existência, titularidade, situação ou procedência do veículo.
 
 ## Testes e limites atuais
 
-- Dez testes automatizados cobrem normalização, sintaxe de placa, comparação de preço, custos, validação de entradas e caso de uso.
+- Doze testes automatizados cobrem normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro.
 - Execução isolada validada com TypeScript e Node: dez aprovados.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
