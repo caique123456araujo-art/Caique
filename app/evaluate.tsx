@@ -268,6 +268,7 @@ export default function EvaluateScreen() {
             <View style={styles.evidenceBox}>
               <Text style={styles.evidenceTitle}>PAINEL DE EVIDÊNCIAS</Text>
               {([
+                ["Preço anunciado", result.dossier.askingPrice],
                 ["Preço de referência", result.dossier.referencePrice],
                 ["Preço de mercado", result.dossier.marketPrice],
                 ["Histórico de leilão", result.dossier.auctionHistory],
