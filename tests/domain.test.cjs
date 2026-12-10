@@ -203,3 +203,25 @@ test("report does not describe a below-reference price as a guaranteed opportuni
   const priceFinding = result.report.findings.find((item) => item.title === "Comparação matemática concluída");
   assert.match(priceFinding.detail, /não comprova oportunidade/);
 });
+
+
+test("includes optional ownership costs without changing legacy calculations", () => {
+  const result = calculateOwnershipCost({
+    annualDistanceKm: 12000, fuelConsumptionKmPerLiter: 10, fuelPricePerLiter: 6,
+    monthlyInsurance: 200, annualIpva: 1200, annualMaintenance: 2400,
+    monthlyParking: 150, monthlyTolls: 50, annualLicensing: 600, annualDepreciation: 6000,
+  });
+  assert.equal(result.monthlyParking, 150);
+  assert.equal(result.monthlyTolls, 50);
+  assert.equal(result.monthlyLicensing, 50);
+  assert.equal(result.monthlyDepreciation, 500);
+  assert.equal(result.totalMonthly, 1850);
+  assert.equal(result.totalAnnual, 22200);
+});
+
+test("rejects negative optional ownership costs", () => {
+  assert.throws(() => calculateOwnershipCost({
+    annualDistanceKm: 12000, fuelConsumptionKmPerLiter: 10, fuelPricePerLiter: 6,
+    monthlyInsurance: 200, annualIpva: 1200, annualMaintenance: 2400, annualDepreciation: -1,
+  }));
+});
