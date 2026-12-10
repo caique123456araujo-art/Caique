@@ -16,7 +16,7 @@ O comprador precisa juntar informações de várias fontes, interpretar termos t
 - Página inicial com busca por veículo.
 - Identificação manual por marca, modelo, versão e ano; placa será adicionada quando houver fonte legítima e contrato de dados.
 - Consulta de referência FIPE por fonte permitida, com data e origem explícitas.
-- Comparação manual entre dois veículos, exibindo preço anunciado e distância percentual até a referência informada; custo econômico aparece como indisponível enquanto os dados de custo dos dois veículos não forem fornecidos.
+- Comparação manual entre dois veículos, exibindo preço anunciado e distância percentual até a referência informada; custo econômico aparece quando os dados de custo dos dois veículos são fornecidos.
 - Comparação entre preço anunciado, referência e faixa de mercado quando houver amostra suficiente.
 - Calculadora de custo de propriedade: combustível, seguro informado pelo usuário, manutenção estimada, IPVA e financiamento.
 - Relatório com evidências, fontes, data da consulta, limitações e grau de confiança.
@@ -57,4 +57,4 @@ O comprador precisa juntar informações de várias fontes, interpretar termos t
 
 ## Estado da comparação de veículos
 
-A primeira tela de comparação permite cadastrar dois veículos e comparar os valores digitados pelo usuário. Ela não consulta FIPE, anúncios, histórico ou bases externas. A referência é manual e a tela não deve apresentar seus resultados como avaliação de mercado verificada. O custo econômico mensal permanece indisponível nessa tela até que os dados de custo de ambos os veículos sejam integrados ao formulário. Não há nota geral nem indicação automática de vencedor.
+A tela de comparação permite cadastrar dois veículos e comparar valores e custos digitados pelo usuário. Ela não consulta FIPE, anúncios, histórico ou bases externas. A referência é manual e a tela não deve apresentar seus resultados como avaliação de mercado verificada. O custo econômico mensal é calculado quando os dados necessários de ambos os veículos são preenchidos; se faltarem dados de um deles, a dimensão fica indisponível, sem presumir custo zero. Não há nota geral nem indicação automática de vencedor.
