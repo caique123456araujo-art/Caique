@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- Treze testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
+- Dezessete testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
@@ -75,3 +75,12 @@ A síntese é uma organização de próximos passos, não um laudo, garantia de 
 ## Custos adicionais de propriedade
 
 A calculadora aceita, como campos opcionais, estacionamento mensal, pedágios mensais, licenciamento/taxas anuais e depreciação anual estimada. Valores anuais são rateados por 12 para compor a visão mensal. Campos omitidos entram como zero e não devem ser interpretados como custo inexistente; o usuário precisa decidir se são aplicáveis e informar os valores. Depreciação é uma estimativa manual, não uma previsão de revenda.
+
+
+### Separação entre desembolso e custo econômico
+
+A calculadora apresenta duas visões para evitar dupla contagem:
+- **Desembolso estimado:** inclui despesas recorrentes informadas e parcela de financiamento, mas não inclui depreciação.
+- **Custo econômico estimado:** inclui despesas recorrentes e depreciação estimada, mas exclui a parcela de financiamento.
+
+A parcela é fluxo de caixa; depreciação é perda estimada de valor do ativo. Somá-las em um único total distorceria a leitura econômica. As duas métricas continuam dependentes dos dados fornecidos e não substituem uma análise completa do contrato de crédito ou do valor futuro de revenda.
