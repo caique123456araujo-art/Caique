@@ -58,3 +58,15 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
 - Os resultados atuais não devem ser apresentados como consulta ou avaliação de mercado real.
+
+
+## Síntese do relatório de decisão
+
+O caso de uso também produz uma síntese determinística para orientar a próxima investigação. Ela:
+- nunca recomenda compra quando a cobertura de evidências é insuficiente;
+- descreve a comparação de preço como relação matemática entre valores informados;
+- alerta explicitamente que preço abaixo da referência não comprova oportunidade;
+- lista verificações documentais, de mercado, histórico, vistoria e mecânica;
+- não transforma campos sem consulta em resultados negativos.
+
+A síntese é uma organização de próximos passos, não um laudo, garantia de procedência ou recomendação profissional.
