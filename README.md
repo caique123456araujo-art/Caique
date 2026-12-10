@@ -1,8 +1,8 @@
-# Auto Intelligence
+# InvestigaCar
 
-Plataforma independente de inteligência automotiva para web, Android e iOS.
+Plataforma independente para investigar e avaliar veículos no Brasil, disponível para web, Android e iOS.
 
-> Nome provisório de trabalho. A marca final será definida antes de qualquer publicação comercial.
+> Nome de trabalho adotado em 10/12/2026. A disponibilidade jurídica e comercial ainda precisa ser confirmada antes de publicação.
 
 ## Objetivo
 
