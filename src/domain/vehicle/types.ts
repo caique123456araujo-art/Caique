@@ -37,6 +37,7 @@ export interface VehicleDossier {
   vehicle: VehicleIdentity;
   createdAt: string;
   updatedAt: string;
+  askingPrice: Evidence<number>;
   referencePrice: Evidence<MoneyRange>;
   marketPrice: Evidence<MoneyRange>;
   auctionHistory: Evidence<boolean>;
