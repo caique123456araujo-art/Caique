@@ -215,8 +215,10 @@ test("includes optional ownership costs without changing legacy calculations", (
   assert.equal(result.monthlyTolls, 50);
   assert.equal(result.monthlyLicensing, 50);
   assert.equal(result.monthlyDepreciation, 500);
-  assert.equal(result.totalMonthly, 1850);
-  assert.equal(result.totalAnnual, 22200);
+  assert.equal(result.totalMonthly, 1350);
+  assert.equal(result.totalAnnual, 16200);
+  assert.equal(result.monthlyEconomicCost, 1850);
+  assert.equal(result.annualEconomicCost, 22200);
 });
 
 test("rejects negative optional ownership costs", () => {
