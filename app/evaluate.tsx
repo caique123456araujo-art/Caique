@@ -1,0 +1,315 @@
+import { useMemo, useState } from "react";
+import {
+  Alert,
+  KeyboardTypeOptions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { evaluateVehicle, type VehicleEvaluation } from "../src/application/evaluate-vehicle";
+import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
+
+const C = {
+  bg: "#080D16",
+  panel: "#101927",
+  panel2: "#142235",
+  line: "#23344A",
+  text: "#F4F7FB",
+  muted: "#8FA1B7",
+  accent: "#B8F36B",
+  accentDark: "#1C2C18",
+  warning: "#F6C66A",
+};
+
+function parsePtNumber(value: string): number {
+  const normalized = value.trim().replace(/\s/g, "");
+  const parsed = normalized.includes(",")
+    ? Number(normalized.replace(/\./g, "").replace(",", "."))
+    : Number(normalized);
+  if (!Number.isFinite(parsed)) {
+    throw new Error("Confira os campos numéricos. Use vírgula para casas decimais.");
+  }
+  return parsed;
+}
+
+function money(value: number): string {
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  keyboardType = "default",
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  keyboardType?: KeyboardTypeOptions;
+  hint?: string;
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#71839A"
+        keyboardType={keyboardType}
+        autoCapitalize="sentences"
+        style={styles.input}
+      />
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+function Section({ title, description, children }: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {description ? <Text style={styles.sectionDescription}>{description}</Text> : null}
+      {children}
+    </View>
+  );
+}
+
+export default function EvaluateScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ query?: string }>();
+  const [make, setMake] = useState("");
+  const [model, setModel] = useState(
+    typeof params.query === "string" ? params.query : "",
+  );
+  const [modelYear, setModelYear] = useState("");
+  const [askingPrice, setAskingPrice] = useState("");
+  const [referencePrice, setReferencePrice] = useState("");
+  const [annualDistanceKm, setAnnualDistanceKm] = useState("");
+  const [fuelConsumption, setFuelConsumption] = useState("");
+  const [fuelPrice, setFuelPrice] = useState("");
+  const [monthlyInsurance, setMonthlyInsurance] = useState("");
+  const [annualIpva, setAnnualIpva] = useState("");
+  const [annualMaintenance, setAnnualMaintenance] = useState("");
+  const [monthlyFinancing, setMonthlyFinancing] = useState("");
+  const [result, setResult] = useState<VehicleEvaluation | null>(null);
+  const [error, setError] = useState("");
+
+  const hasAnyCostInput = useMemo(
+    () => [
+      annualDistanceKm,
+      fuelConsumption,
+      fuelPrice,
+      monthlyInsurance,
+      annualIpva,
+      annualMaintenance,
+      monthlyFinancing,
+    ].some((value) => value.trim().length > 0),
+    [
+      annualDistanceKm,
+      fuelConsumption,
+      fuelPrice,
+      monthlyInsurance,
+      annualIpva,
+      annualMaintenance,
+      monthlyFinancing,
+    ],
+  );
+
+  function calculate() {
+    setError("");
+    setResult(null);
+    try {
+      const costFields = [
+        annualDistanceKm,
+        fuelConsumption,
+        fuelPrice,
+        monthlyInsurance,
+        annualIpva,
+        annualMaintenance,
+      ];
+      let ownershipCosts: OwnershipCostInput | undefined;
+
+      if (hasAnyCostInput) {
+        if (costFields.some((value) => !value.trim())) {
+          throw new Error("Para calcular o custo mensal, preencha todos os campos da seção de custos. O financiamento é opcional.");
+        }
+        ownershipCosts = {
+          annualDistanceKm: parsePtNumber(annualDistanceKm),
+          fuelConsumptionKmPerLiter: parsePtNumber(fuelConsumption),
+          fuelPricePerLiter: parsePtNumber(fuelPrice),
+          monthlyInsurance: parsePtNumber(monthlyInsurance),
+          annualIpva: parsePtNumber(annualIpva),
+          annualMaintenance: parsePtNumber(annualMaintenance),
+          ...(monthlyFinancing.trim()
+            ? { monthlyFinancing: parsePtNumber(monthlyFinancing) }
+            : {}),
+        };
+      }
+
+      const evaluation = evaluateVehicle({
+        id: `local-${Date.now()}`,
+        vehicle: {
+          make,
+          model,
+          modelYear: Number.parseInt(modelYear, 10),
+        },
+        ...(askingPrice.trim() ? { askingPrice: parsePtNumber(askingPrice) } : {}),
+        ...(referencePrice.trim() ? { referencePrice: parsePtNumber(referencePrice) } : {}),
+        ...(ownershipCosts ? { ownershipCosts } : {}),
+      });
+      setResult(evaluation);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível calcular a avaliação.");
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Pressable onPress={() => router.back()} style={styles.back}>
+          <Text style={styles.backText}>‹  Voltar</Text>
+        </Pressable>
+
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>AVALIAÇÃO INTELIGENTE</Text>
+          <Text style={styles.title}>Conheça os números antes de decidir.</Text>
+          <Text style={styles.subtitle}>
+            Informe os dados do veículo e compare o preço. Você também pode estimar o custo mensal de uso.
+          </Text>
+        </View>
+
+        <Section title="1. Identificação do veículo">
+          <Field label="Marca" value={make} onChangeText={setMake} placeholder="Ex.: Honda" />
+          <Field label="Modelo e versão" value={model} onChangeText={setModel} placeholder="Ex.: Civic EXL" />
+          <Field label="Ano-modelo" value={modelYear} onChangeText={setModelYear} placeholder="Ex.: 2020" keyboardType="number-pad" />
+        </Section>
+
+        <Section
+          title="2. Comparação de preço"
+          description="Informe os dois valores. O preço de referência deve ser obtido por você; ainda não consultamos a FIPE."
+        >
+          <Field label="Preço anunciado (R$)" value={askingPrice} onChangeText={setAskingPrice} placeholder="Ex.: 98.000" keyboardType="decimal-pad" />
+          <Field label="Preço de referência (R$)" value={referencePrice} onChangeText={setReferencePrice} placeholder="Ex.: 100.000" keyboardType="decimal-pad" />
+        </Section>
+
+        <Section
+          title="3. Custo mensal de propriedade"
+          description="Opcional. Se começar esta seção, preencha todos os campos obrigatórios. O financiamento é opcional."
+        >
+          <Field label="Quilometragem por ano (km)" value={annualDistanceKm} onChangeText={setAnnualDistanceKm} placeholder="Ex.: 12.000" keyboardType="decimal-pad" />
+          <Field label="Consumo médio (km/l)" value={fuelConsumption} onChangeText={setFuelConsumption} placeholder="Ex.: 10,5" keyboardType="decimal-pad" />
+          <Field label="Preço do combustível por litro (R$)" value={fuelPrice} onChangeText={setFuelPrice} placeholder="Ex.: 6,20" keyboardType="decimal-pad" />
+          <Field label="Seguro mensal (R$)" value={monthlyInsurance} onChangeText={setMonthlyInsurance} placeholder="Ex.: 250" keyboardType="decimal-pad" />
+          <Field label="IPVA anual (R$)" value={annualIpva} onChangeText={setAnnualIpva} placeholder="Ex.: 2.400" keyboardType="decimal-pad" />
+          <Field label="Manutenção anual estimada (R$)" value={annualMaintenance} onChangeText={setAnnualMaintenance} placeholder="Ex.: 3.000" keyboardType="decimal-pad" />
+          <Field label="Parcela mensal do financiamento (R$)" value={monthlyFinancing} onChangeText={setMonthlyFinancing} placeholder="Opcional" keyboardType="decimal-pad" />
+        </Section>
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        <Pressable onPress={calculate} style={({ pressed }) => [styles.calculateButton, pressed && styles.pressed]}>
+          <Text style={styles.calculateText}>CALCULAR AVALIAÇÃO</Text>
+        </Pressable>
+
+        {result ? (
+          <View style={styles.resultCard}>
+            <Text style={styles.resultEyebrow}>RESULTADO DA AVALIAÇÃO</Text>
+            <Text style={styles.resultTitle}>{result.vehicle.make} {result.vehicle.model} · {result.vehicle.modelYear}</Text>
+
+            {result.priceAnalysis ? (
+              <View style={styles.resultBlock}>
+                <Text style={styles.resultLabel}>Preço anunciado em relação à referência</Text>
+                <Text style={styles.resultValue}>
+                  {result.priceAnalysis.position === "below_reference"
+                    ? "Abaixo da referência"
+                    : result.priceAnalysis.position === "above_reference"
+                      ? "Acima da referência"
+                      : "Próximo da referência"}
+                </Text>
+                <Text style={styles.resultDetail}>
+                  Diferença de {money(Math.abs(result.priceAnalysis.differenceAmount))} ({Math.abs(result.priceAnalysis.differencePercent).toLocaleString("pt-BR")}%)
+                  {result.priceAnalysis.differenceAmount < 0 ? " abaixo" : result.priceAnalysis.differenceAmount > 0 ? " acima" : ""}
+                </Text>
+                <Text style={styles.hint}>Comparação matemática baseada nos valores informados, não em cotação de mercado.</Text>
+              </View>
+            ) : null}
+
+            {result.ownershipCosts ? (
+              <View style={styles.resultBlock}>
+                <Text style={styles.resultLabel}>Custo estimado</Text>
+                <Text style={styles.monthlyValue}>{money(result.ownershipCosts.totalMonthly)} / mês</Text>
+                <Text style={styles.resultDetail}>{money(result.ownershipCosts.totalAnnual)} / ano</Text>
+                <View style={styles.costRows}>
+                  <Text style={styles.costRow}>Combustível  {money(result.ownershipCosts.monthlyFuel)}</Text>
+                  <Text style={styles.costRow}>Seguro  {money(result.ownershipCosts.monthlyInsurance)}</Text>
+                  <Text style={styles.costRow}>IPVA  {money(result.ownershipCosts.monthlyIpva)}</Text>
+                  <Text style={styles.costRow}>Manutenção  {money(result.ownershipCosts.monthlyMaintenance)}</Text>
+                  <Text style={styles.costRow}>Financiamento  {money(result.ownershipCosts.monthlyFinancing)}</Text>
+                </View>
+              </View>
+            ) : null}
+
+            <View style={styles.warningBox}>
+              <Text style={styles.warningTitle}>LIMITES DESTA ANÁLISE</Text>
+              {result.warnings.map((warning) => (
+                <Text key={warning} style={styles.warningText}>• {warning}</Text>
+              ))}
+              <Text style={styles.warningText}>• Valores de seguro, combustível, IPVA e manutenção dependem das informações que você forneceu.</Text>
+            </View>
+          </View>
+        ) : null}
+
+        <Text style={styles.footer}>AUTO INTELLIGENCE · FERRAMENTA EM DESENVOLVIMENTO</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  container: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 },
+  back: { alignSelf: "flex-start", paddingVertical: 10, paddingHorizontal: 4 },
+  backText: { color: C.accent, fontSize: 14, fontWeight: "700" },
+  header: { marginBottom: 22, marginTop: 8 },
+  eyebrow: { color: C.accent, fontSize: 10, fontWeight: "800", letterSpacing: 1.7, marginBottom: 8 },
+  title: { color: C.text, fontSize: 30, lineHeight: 36, fontWeight: "800", letterSpacing: -0.8 },
+  subtitle: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 10 },
+  section: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 18, padding: 17, marginBottom: 14 },
+  sectionTitle: { color: C.text, fontSize: 17, fontWeight: "800", marginBottom: 5 },
+  sectionDescription: { color: C.muted, fontSize: 11, lineHeight: 17, marginBottom: 12 },
+  field: { marginTop: 12 },
+  label: { color: "#C7D2DF", fontSize: 11, fontWeight: "700", marginBottom: 7 },
+  input: { backgroundColor: "#0A1320", borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: C.text, fontSize: 14 },
+  hint: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 6 },
+  calculateButton: { backgroundColor: C.accent, borderRadius: 13, paddingVertical: 16, alignItems: "center", marginTop: 3, marginBottom: 18 },
+  calculateText: { color: C.bg, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
+  pressed: { opacity: 0.75 },
+  error: { color: "#FF9C9C", fontSize: 12, lineHeight: 18, marginBottom: 12 },
+  resultCard: { backgroundColor: C.panel2, borderWidth: 1, borderColor: "#405A43", borderRadius: 18, padding: 18, marginBottom: 22 },
+  resultEyebrow: { color: C.accent, fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
+  resultTitle: { color: C.text, fontSize: 19, fontWeight: "800", marginTop: 7, marginBottom: 15 },
+  resultBlock: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 14, marginTop: 4, paddingBottom: 8 },
+  resultLabel: { color: C.muted, fontSize: 11, fontWeight: "700" },
+  resultValue: { color: C.accent, fontSize: 20, fontWeight: "800", marginTop: 5 },
+  monthlyValue: { color: C.accent, fontSize: 25, fontWeight: "900", marginTop: 5 },
+  resultDetail: { color: C.text, fontSize: 12, marginTop: 5 },
+  costRows: { marginTop: 12, gap: 7 },
+  costRow: { color: "#C7D2DF", fontSize: 11 },
+  warningBox: { backgroundColor: "#282316", borderColor: "#62502B", borderWidth: 1, borderRadius: 12, padding: 13, marginTop: 12 },
+  warningTitle: { color: C.warning, fontSize: 9, fontWeight: "900", letterSpacing: 1.1, marginBottom: 7 },
+  warningText: { color: "#D6C9A7", fontSize: 10, lineHeight: 16, marginTop: 3 },
+  footer: { color: "#66788D", fontSize: 9, fontWeight: "700", letterSpacing: 1, textAlign: "center", marginTop: 14 },
+});
