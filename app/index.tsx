@@ -111,7 +111,7 @@ export default function HomeScreen() {
             <Pressable key={item.title} onPress={() => index === 1 || index === 4 ? router.push("/evaluate") : index === 6 ? router.push("/compare") : setNotice(index === 0 ? "A investigação por placa depende de uma fonte autorizada. Nenhuma consulta é realizada nesta versão." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
               <View style={styles.moduleTop}>
                 <View style={styles.moduleIcon}><Ionicons name={item.icon} size={21} color={C.accent} /></View>
-                <Ionicons name="arrow-up-right" size={16} color={C.muted} />
+                <Ionicons name="arrow-forward" size={16} color={C.muted} />
               </View>
               <Text style={styles.moduleTag}>{item.tag}</Text>
               <Text style={styles.moduleTitle}>{item.title}</Text>
