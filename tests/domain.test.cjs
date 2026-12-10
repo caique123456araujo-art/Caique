@@ -5,9 +5,9 @@ const {
   normalizeSearchQuery,
   normalizePlate,
   isSyntacticallyValidBrazilianPlate,
-} = require("../.test-build/vehicle/normalize.js");
-const { analyzeAskingPrice } = require("../.test-build/valuation/price-analysis.js");
-const { calculateOwnershipCost } = require("../.test-build/ownership/cost-calculator.js");
+} = require("../.test-build/domain/vehicle/normalize.js");
+const { analyzeAskingPrice } = require("../.test-build/domain/valuation/price-analysis.js");
+const { calculateOwnershipCost } = require("../.test-build/domain/ownership/cost-calculator.js");
 
 test("normalizes search text without changing its meaning", () => {
   assert.equal(normalizeSearchQuery("  Honda   Civic  "), "HONDA CIVIC");
