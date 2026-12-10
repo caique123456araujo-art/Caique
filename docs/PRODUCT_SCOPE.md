@@ -1,5 +1,7 @@
 # Escopo do produto
 
+**Marca de trabalho:** InvestigaCar (adotada em 10/12/2026; disponibilidade jurídica e comercial pendente de validação).
+
 ## Público inicial
 
 Compradores de veículos usados no Brasil. Lojistas e revendedores entram como segundo segmento, após validar a experiência do comprador.
