@@ -70,3 +70,8 @@ O caso de uso também produz uma síntese determinística para orientar a próxi
 - não transforma campos sem consulta em resultados negativos.
 
 A síntese é uma organização de próximos passos, não um laudo, garantia de procedência ou recomendação profissional.
+
+
+## Custos adicionais de propriedade
+
+A calculadora aceita, como campos opcionais, estacionamento mensal, pedágios mensais, licenciamento/taxas anuais e depreciação anual estimada. Valores anuais são rateados por 12 para compor a visão mensal. Campos omitidos entram como zero e não devem ser interpretados como custo inexistente; o usuário precisa decidir se são aplicáveis e informar os valores. Depreciação é uma estimativa manual, não uma previsão de revenda.
