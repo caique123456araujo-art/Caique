@@ -88,6 +88,11 @@ test("builds a transparent vehicle evaluation from user-provided inputs", () => 
 
   assert.equal(result.priceAnalysis.position, "near_reference");
   assert.equal(result.dataStatus, "user_input_only");
+  assert.equal(result.dossier.referencePrice.status, "user_provided");
+  assert.equal(result.dossier.referencePrice.value.reference, 100000);
+  assert.equal(result.dossier.marketPrice.status, "not_consulted");
+  assert.equal(result.dossier.auctionHistory.status, "not_consulted");
+  assert.match(result.dossier.auctionHistory.notes[0], /não significa ausência/);
   assert.match(result.warnings[1], /Nenhuma consulta FIPE/);
 });
 
