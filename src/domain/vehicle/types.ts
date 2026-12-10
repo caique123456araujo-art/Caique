@@ -1,5 +1,6 @@
 export type EvidenceStatus =
   | "verified"
+  | "user_provided"
   | "estimated"
   | "partial"
   | "unavailable"
