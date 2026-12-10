@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  KeyboardTypeOptions,
+  type KeyboardTypeOptions,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { evaluateVehicle, type VehicleEvaluation } from "../src/application/evaluate-vehicle";
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
+import { parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
 
 const C = {
   bg: "#080D16",
@@ -24,17 +25,6 @@ const C = {
   accentDark: "#1C2C18",
   warning: "#F6C66A",
 };
-
-function parsePtNumber(value: string): number {
-  const normalized = value.trim().replace(/\s/g, "");
-  const parsed = normalized.includes(",")
-    ? Number(normalized.replace(/\./g, "").replace(",", "."))
-    : Number(normalized);
-  if (!Number.isFinite(parsed)) {
-    throw new Error("Confira os campos numéricos. Use vírgula para casas decimais.");
-  }
-  return parsed;
-}
 
 function money(value: number): string {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -146,14 +136,14 @@ export default function EvaluateScreen() {
           throw new Error("Para calcular o custo mensal, preencha todos os campos da seção de custos. O financiamento é opcional.");
         }
         ownershipCosts = {
-          annualDistanceKm: parsePtNumber(annualDistanceKm),
-          fuelConsumptionKmPerLiter: parsePtNumber(fuelConsumption),
-          fuelPricePerLiter: parsePtNumber(fuelPrice),
-          monthlyInsurance: parsePtNumber(monthlyInsurance),
-          annualIpva: parsePtNumber(annualIpva),
-          annualMaintenance: parsePtNumber(annualMaintenance),
+          annualDistanceKm: parseBrazilianNumber(annualDistanceKm),
+          fuelConsumptionKmPerLiter: parseBrazilianNumber(fuelConsumption),
+          fuelPricePerLiter: parseBrazilianNumber(fuelPrice),
+          monthlyInsurance: parseBrazilianNumber(monthlyInsurance),
+          annualIpva: parseBrazilianNumber(annualIpva),
+          annualMaintenance: parseBrazilianNumber(annualMaintenance),
           ...(monthlyFinancing.trim()
-            ? { monthlyFinancing: parsePtNumber(monthlyFinancing) }
+            ? { monthlyFinancing: parseBrazilianNumber(monthlyFinancing) }
             : {}),
         };
       }
@@ -165,8 +155,8 @@ export default function EvaluateScreen() {
           model,
           modelYear: Number.parseInt(modelYear, 10),
         },
-        ...(askingPrice.trim() ? { askingPrice: parsePtNumber(askingPrice) } : {}),
-        ...(referencePrice.trim() ? { referencePrice: parsePtNumber(referencePrice) } : {}),
+        ...(askingPrice.trim() ? { askingPrice: parseBrazilianNumber(askingPrice) } : {}),
+        ...(referencePrice.trim() ? { referencePrice: parseBrazilianNumber(referencePrice) } : {}),
         ...(ownershipCosts ? { ownershipCosts } : {}),
       });
       setResult(evaluation);
