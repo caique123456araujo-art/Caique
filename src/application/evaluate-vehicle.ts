@@ -1,4 +1,4 @@
-import type { VehicleIdentity } from "../domain/vehicle/types";
+import type { Evidence, VehicleDossier, VehicleIdentity } from "../domain/vehicle/types";
 import {
   analyzeAskingPrice,
   type PriceAnalysis,
@@ -25,8 +25,24 @@ export interface VehicleEvaluation {
   askingPrice: number | null;
   priceAnalysis: PriceAnalysis | null;
   ownershipCosts: OwnershipCostBreakdown | null;
+  dossier: VehicleDossier;
   warnings: string[];
   dataStatus: "user_input_only";
+}
+
+function evidence<T>(
+  status: Evidence<T>["status"],
+  value: T | null,
+  notes: string[],
+  source: string | null = null,
+): Evidence<T> {
+  return {
+    status,
+    value,
+    source,
+    consultedAt: null,
+    notes,
+  };
 }
 
 export function evaluateVehicle(
@@ -63,9 +79,63 @@ export function evaluateVehicle(
     ? calculateOwnershipCost(input.ownershipCosts)
     : null;
 
+  const createdAt = input.createdAt ?? new Date().toISOString();
+  const vehicle = { ...input.vehicle };
+  const referenceEvidence = hasReferencePrice
+    ? evidence(
+        "user_provided",
+        {
+          currency: "BRL" as const,
+          minimum: input.referencePrice!,
+          reference: input.referencePrice!,
+          maximum: input.referencePrice!,
+        },
+        ["Valor digitado pelo usuário; não foi obtido de uma consulta FIPE."],
+        "Informado pelo usuário",
+      )
+    : evidence<VehicleDossier["referencePrice"]["value"] extends infer T ? NonNullable<T> : never>(
+        "not_consulted",
+        null,
+        ["Nenhum valor de referência foi informado ou consultado."],
+      );
+
+  const dossier: VehicleDossier = {
+    id: input.id,
+    vehicle,
+    createdAt,
+    updatedAt: createdAt,
+    referencePrice: referenceEvidence,
+    marketPrice: evidence(
+      "not_consulted",
+      null,
+      ["Nenhuma amostra de anúncios ou pesquisa de mercado foi consultada."],
+    ),
+    auctionHistory: evidence(
+      "not_consulted",
+      null,
+      ["Histórico de leilão não consultado; ausência de dados não significa ausência de leilão."],
+    ),
+    accidentHistory: evidence(
+      "not_consulted",
+      null,
+      ["Histórico de sinistro não consultado; ausência de dados não significa ausência de sinistro."],
+    ),
+    restrictions: evidence(
+      "not_consulted",
+      null,
+      ["Restrições administrativas ou judiciais não consultadas."],
+    ),
+    debts: evidence(
+      "not_consulted",
+      null,
+      ["Débitos e tributos não consultados."],
+    ),
+  };
+
   const warnings = [
     "Esta avaliação usa somente os dados informados pelo usuário.",
     "Nenhuma consulta FIPE, histórico, restrição, leilão ou sinistro foi realizada.",
+    "Os campos marcados como não consultados não podem ser interpretados como resultado negativo ou veículo sem ocorrências.",
   ];
 
   if (!priceAnalysis) {
@@ -77,11 +147,12 @@ export function evaluateVehicle(
 
   return {
     id: input.id,
-    vehicle: { ...input.vehicle },
-    createdAt: input.createdAt ?? new Date().toISOString(),
+    vehicle,
+    createdAt,
     askingPrice: input.askingPrice ?? null,
     priceAnalysis,
     ownershipCosts,
+    dossier,
     warnings,
     dataStatus: "user_input_only",
   };
