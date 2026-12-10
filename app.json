@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Auto Intelligence",
-    "slug": "auto-intelligence",
-    "scheme": "autointelligence",
+    "name": "InvestigaCar",
+    "slug": "investigacar",
+    "scheme": "investigacar",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -13,10 +13,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "br.com.autointelligence.app"
+      "bundleIdentifier": "br.com.investigacar.app"
     },
     "android": {
-      "package": "br.com.autointelligence.app"
+      "package": "br.com.investigacar.app"
     },
     "web": {
       "bundler": "metro"
