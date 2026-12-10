@@ -96,3 +96,19 @@ A parcela é fluxo de caixa; depreciação é perda estimada de valor do ativo. 
 A tela de comparação solicita, para cada veículo, os seis dados-base do custo (quilometragem anual, consumo, preço do combustível, seguro mensal, IPVA anual e manutenção anual). Também aceita financiamento mensal, estacionamento, pedágios, licenciamento anual e depreciação anual estimada. Se os custos de apenas um veículo forem informados, a dimensão de custo fica indisponível; não se presume que o outro tenha custo zero. O resultado detalha os componentes e separa desembolso mensal de custo econômico mensal.
 
 A função compara a distância percentual absoluta até cada referência (proximidade matemática, não qualidade da referência). Ela não presume que estar abaixo seja melhor: tanto um valor muito abaixo quanto muito acima ficam distantes da referência. A função não gera pontuação ponderada nem vencedor geral. O resultado mantém `overallVerdict: "insufficient_data"`, pois ainda não há dados verificados sobre estado mecânico, quilometragem, versão, região, histórico, documentação e liquidez. Uma dimensão pode favorecer um veículo enquanto outra favorece o concorrente. Todos os valores são informados pelo usuário e não equivalem a pesquisa externa.
+
+## Inteligência mecânica: contratos e limites
+
+O módulo `src/domain/mechanical/mechanical-knowledge.ts` estabelece contratos para achados mecânicos, estimativas de reparo e recomendações de manutenção. Ele é uma fundação de domínio; ainda não contém uma base real de defeitos, boletins ou intervalos de manutenção, nem consulta fabricantes ou oficinas.
+
+Cada achado exige componente, sintomas, condições de ocorrência, gravidade acompanhada de critério, aplicabilidade por marca/modelo/faixa de ano e fonte identificável com URL HTTPS e data de consulta. Geração e código do motor podem restringir ainda mais a aplicação. Quando esses detalhes forem exigidos pela fonte, a ausência deles impede marcar o achado como aplicável.
+
+A classificação da evidência é deliberadamente conservadora:
+- `official_or_technical`: boletim do fabricante, aviso oficial de recall ou documento técnico. Isso comprova que existe documentação sobre o tema, não que o veículo individual tenha o defeito.
+- `observed_case`: laudo de inspeção ou relatório profissional. Descreve um caso observado, sem provar prevalência na frota.
+- `reported`: relato de proprietário ou fórum. É sinal para investigação, não defeito confirmado.
+- `unverified`: estimativa ou informação fornecida pelo usuário.
+
+Recorrência só pode ser registrada com tamanho de amostra, número de casos observados e metodologia. O contrato não calcula nem inventa uma taxa. Estimativas de reparo exigem faixa ordenada, região, data de validade e fonte. Recomendações de manutenção exigem aplicabilidade, fonte e intervalo por quilometragem e/ou tempo. O módulo não produz diagnóstico remoto nem substitui inspeção presencial.
+
+Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo e fonte de manutenção. Eles estão definidos no repositório, mas não foram executados nesta etapa.
