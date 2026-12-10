@@ -1,0 +1,22 @@
+INVESTIGACAR — DEMONSTRAÇÃO SPCK
+
+COMO ABRIR NO ANDROID
+1. No GitHub, abra a pasta spck-demo.
+2. Baixe o repositório em Code > Download ZIP.
+3. Extraia o ZIP no SPCK Editor.
+4. Abra o arquivo index.html e escolha Preview/Run.
+
+O QUE FUNCIONA
+- Navegação entre início, avaliação, comparação e inteligência mecânica.
+- Cálculo local de diferença entre preço informado e referência manual.
+- Estimativa de desembolso e custo econômico mensal.
+- Comparação básica entre dois veículos.
+- Avisos explícitos sobre dados não consultados.
+
+LIMITES
+- Protótipo HTML/CSS/JavaScript puro, offline e independente do app Expo.
+- Não consulta FIPE, placa, leilão, sinistro, débitos, recalls ou anúncios.
+- Não possui dados reais de defeitos mecânicos.
+- Os resultados usam apenas valores digitados pelo usuário.
+- Não há login, backend ou persistência.
+- Não substitui nem altera a arquitetura principal do InvestigaCar.
