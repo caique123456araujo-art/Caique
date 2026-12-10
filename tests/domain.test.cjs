@@ -134,3 +134,20 @@ test("rejects missing or non-finite required ownership values", () => {
     }),
   );
 });
+
+
+const { parseBrazilianNumber } = require("../.test-build/domain/numbers/parse-brazilian-number.js");
+
+test("parses Brazilian thousands and decimal separators safely", () => {
+  assert.equal(parseBrazilianNumber("12.000"), 12000);
+  assert.equal(parseBrazilianNumber("98.000,50"), 98000.5);
+  assert.equal(parseBrazilianNumber("10,5"), 10.5);
+  assert.equal(parseBrazilianNumber("6.20"), 6.2);
+  assert.equal(parseBrazilianNumber("R$ 2.450,90"), 2450.9);
+});
+
+test("rejects malformed Brazilian numeric input", () => {
+  assert.throws(() => parseBrazilianNumber(""));
+  assert.throws(() => parseBrazilianNumber("12,3,4"));
+  assert.throws(() => parseBrazilianNumber("abc"));
+});
