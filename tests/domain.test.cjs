@@ -291,6 +291,7 @@ const {
   validateMechanicalFinding,
   validateRepairCostEstimate,
   validateMaintenanceRecommendation,
+  mechanicalFindingApplies,
 } = require("../.test-build/domain/mechanical/mechanical-knowledge.js");
 
 const mechanicalSource = {
@@ -369,5 +370,93 @@ test("requires a source and applicability for maintenance recommendations", () =
     source: { ...mechanicalSource, url: "http://insecure.example.com" },
     intervalKm: 10000,
     notes: [],
+  }));
+});
+
+
+test("keeps exact positive and negative tolerance boundaries near the reference", () => {
+  assert.equal(analyzeAskingPrice(95000, 100000).position, "near_reference");
+  assert.equal(analyzeAskingPrice(105000, 100000).position, "near_reference");
+  assert.equal(analyzeAskingPrice(94999, 100000).position, "below_reference");
+  assert.equal(analyzeAskingPrice(105001, 100000).position, "above_reference");
+});
+
+test("separates financing cash outflow from economic ownership cost", () => {
+  const result = calculateOwnershipCost({
+    annualDistanceKm: 12000,
+    fuelConsumptionKmPerLiter: 10,
+    fuelPricePerLiter: 6,
+    monthlyInsurance: 200,
+    annualIpva: 1200,
+    annualMaintenance: 2400,
+    monthlyFinancing: 500,
+  });
+
+  assert.equal(result.monthlyFinancing, 500);
+  assert.equal(result.totalMonthly, 1600);
+  assert.equal(result.totalAnnual, 19200);
+  assert.equal(result.monthlyEconomicCost, 1100);
+  assert.equal(result.annualEconomicCost, 13200);
+});
+
+test("requires matching generation and engine details when applicability specifies them", () => {
+  const applicability = {
+    make: "Honda",
+    model: "Civic",
+    modelYearFrom: 2018,
+    modelYearTo: 2020,
+    generation: "10th",
+    engineCode: "L15B",
+  };
+  const vehicle = { make: "Honda", model: "Civic", modelYear: 2019 };
+
+  assert.equal(mechanicalFindingApplies(vehicle, applicability), false);
+  assert.equal(
+    mechanicalFindingApplies(vehicle, applicability, { generation: "10th", engineCode: "L15B" }),
+    true,
+  );
+  assert.equal(
+    mechanicalFindingApplies(vehicle, applicability, { generation: "9th", engineCode: "L15B" }),
+    false,
+  );
+  assert.equal(
+    mechanicalFindingApplies(vehicle, applicability, { generation: "10th", engineCode: "R18Z" }),
+    false,
+  );
+});
+
+test("accepts a recurrence claim with a bounded sample and explicit methodology", () => {
+  assert.doesNotThrow(() => validateMechanicalFinding({
+    ...mechanicalFinding,
+    recurrence: {
+      sampleSize: 100,
+      observedCases: 12,
+      methodology: "Amostra demonstrativa de inspeções documentadas.",
+      period: "2025-2026",
+    },
+  }));
+});
+
+test("accepts a repair estimate with an ordered sourced regional range", () => {
+  assert.doesNotThrow(() => validateRepairCostEstimate({
+    currency: "BRL",
+    minimum: 1000,
+    reference: 2000,
+    maximum: 3500,
+    region: "Feira de Santana-BA",
+    validAt: "2026-12-10",
+    source: "Orçamentos documentados de oficinas",
+    notes: ["Faixa ilustrativa para teste de contrato."],
+  }));
+});
+
+test("accepts a maintenance recommendation with a secure source and positive interval", () => {
+  assert.doesNotThrow(() => validateMaintenanceRecommendation({
+    task: "Inspeção periódica demonstrativa",
+    applicability: mechanicalFinding.applicability,
+    source: mechanicalSource,
+    intervalKm: 10000,
+    intervalMonths: 12,
+    notes: ["Exemplo de contrato, não uma recomendação real de fabricante."],
   }));
 });
