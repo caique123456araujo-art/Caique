@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- 23 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.normalização, sintaxe de placa, comparação de preço, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
+- 23 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
@@ -92,5 +92,7 @@ A parcela é fluxo de caixa; depreciação é perda estimada de valor do ativo. 
 - preço anunciado, quando os dois preços forem informados;
 - desvio percentual de cada preço em relação à sua própria referência;
 - custo econômico mensal estimado, quando ambos tiverem custos calculáveis.
+
+A tela de comparação solicita, para cada veículo, os seis dados-base do custo (quilometragem anual, consumo, preço do combustível, seguro mensal, IPVA anual e manutenção anual). Também aceita financiamento mensal, estacionamento, pedágios, licenciamento anual e depreciação anual estimada. Se os custos de apenas um veículo forem informados, a dimensão de custo fica indisponível; não se presume que o outro tenha custo zero. O resultado detalha os componentes e separa desembolso mensal de custo econômico mensal.
 
 A função compara a distância percentual absoluta até cada referência (proximidade matemática, não qualidade da referência). Ela não presume que estar abaixo seja melhor: tanto um valor muito abaixo quanto muito acima ficam distantes da referência. A função não gera pontuação ponderada nem vencedor geral. O resultado mantém `overallVerdict: "insufficient_data"`, pois ainda não há dados verificados sobre estado mecânico, quilometragem, versão, região, histórico, documentação e liquidez. Uma dimensão pode favorecer um veículo enquanto outra favorece o concorrente. Todos os valores são informados pelo usuário e não equivalem a pesquisa externa.
