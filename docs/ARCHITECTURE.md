@@ -42,7 +42,7 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 - A rota `app/evaluate.tsx` permite informar veículo, preço anunciado, referência manual e custos de propriedade; exibe resultado, limitações e um painel de status das evidências do dossiê.
 - Os contratos e cálculos puros estão em `src/domain/`.
 - O caso de uso `evaluateVehicle` está em `src/application/evaluate-vehicle.ts`. Ele só combina dados informados pelo usuário e deixa explícito que nenhuma consulta externa ocorreu.
-- A suíte contém doze testes definidos. A execução completa após as últimas alterações ainda não foi realizada.
+- A suíte contém treze testes definidos. A execução completa após as últimas alterações ainda não foi realizada.
 - O typecheck completo e o runtime do aplicativo ainda não foram verificados.
 - Não há backend, autenticação, persistência, fornecedor externo ou pagamento conectado.
 
