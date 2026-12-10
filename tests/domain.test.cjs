@@ -109,3 +109,28 @@ test("rejects incomplete vehicle identity", () => {
     }),
   );
 });
+
+
+test("rejects missing or non-finite required ownership values", () => {
+  assert.throws(() =>
+    calculateOwnershipCost({
+      annualDistanceKm: 12000,
+      fuelConsumptionKmPerLiter: 10,
+      fuelPricePerLiter: 6,
+      monthlyInsurance: undefined,
+      annualIpva: 1200,
+      annualMaintenance: 2400,
+    }),
+  );
+
+  assert.throws(() =>
+    calculateOwnershipCost({
+      annualDistanceKm: Number.NaN,
+      fuelConsumptionKmPerLiter: 10,
+      fuelPricePerLiter: 6,
+      monthlyInsurance: 200,
+      annualIpva: 1200,
+      annualMaintenance: 2400,
+    }),
+  );
+});
