@@ -5,6 +5,7 @@ import {
 } from "../domain/valuation/price-analysis";
 import {
   calculateOwnershipCost,
+  getOwnershipCostWarnings,
   type OwnershipCostBreakdown,
   type OwnershipCostInput,
 } from "../domain/ownership/cost-calculator";
@@ -89,6 +90,9 @@ export function evaluateVehicle(
   const ownershipCosts = input.ownershipCosts
     ? calculateOwnershipCost(input.ownershipCosts)
     : null;
+  const ownershipCostWarnings = input.ownershipCosts
+    ? getOwnershipCostWarnings(input.ownershipCosts)
+    : [];
 
   const createdAt = input.createdAt ?? new Date().toISOString();
   const vehicle = { ...input.vehicle };
@@ -159,6 +163,7 @@ export function evaluateVehicle(
     "Esta avaliação usa somente os dados informados pelo usuário.",
     "Nenhuma consulta FIPE, histórico, restrição, leilão ou sinistro foi realizada.",
     "Os campos marcados como não consultados não podem ser interpretados como resultado negativo ou veículo sem ocorrências.",
+    ...ownershipCostWarnings,
   ];
 
   if (!priceAnalysis) {
@@ -205,6 +210,14 @@ export function evaluateVehicle(
       level: "info",
       title: "Custo de propriedade estimado",
       detail: "A estimativa mensal foi calculada com os valores fornecidos. Não inclui itens não informados, como estacionamento, lavagens, depreciação e eventuais reparos extraordinários.",
+    });
+  }
+
+  for (const warning of ownershipCostWarnings) {
+    findings.push({
+      level: "attention",
+      title: "Confira a quilometragem anual",
+      detail: warning,
     });
   }
 
