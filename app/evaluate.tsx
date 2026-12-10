@@ -153,7 +153,7 @@ export default function EvaluateScreen() {
         vehicle: {
           make,
           model,
-          modelYear: Number.parseInt(modelYear, 10),
+          modelYear: parseBrazilianNumber(modelYear),
         },
         ...(askingPrice.trim() ? { askingPrice: parseBrazilianNumber(askingPrice) } : {}),
         ...(referencePrice.trim() ? { referencePrice: parseBrazilianNumber(referencePrice) } : {}),
