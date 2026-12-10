@@ -30,7 +30,7 @@ O resultado descreve apenas a posição matemática do anúncio em relação à 
 
 `calculateOwnershipCost` estima custo mensal e anual usando valores informados pelo usuário: quilometragem anual, consumo, preço do combustível, seguro, IPVA, manutenção e financiamento.
 
-Os campos obrigatórios são validados como números finitos e não negativos; consumo precisa ser maior que zero. O resultado depende da qualidade das entradas. Seguro, manutenção e IPVA não são consultados automaticamente.
+Os campos obrigatórios são validados como números finitos e não negativos; consumo precisa ser maior que zero. Quilometragem anual abaixo de 1.000 km gera um alerta de plausibilidade no relatório, mas não bloqueia o cálculo, pois veículos de uso excepcionalmente baixo podem existir. O alerta pede que o usuário confira erros como digitar 12 em vez de 12.000. O resultado depende da qualidade das entradas. Seguro, manutenção e IPVA não são consultados automaticamente.
 
 ## Caso de uso: avaliação do veículo
 
@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- 33 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso, parsing numérico brasileiro e contratos mecânicos. Os 27 testes anteriores passaram no Termux; seis testes adicionais foram incluídos e ainda precisam ser executados.
+- 35 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso, parsing numérico brasileiro, contratos mecânicos e alertas de plausibilidade de quilometragem. Os 33 testes anteriores passaram no Termux; dois testes novos de alerta de quilometragem precisam ser executados após a atualização.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
@@ -93,7 +93,7 @@ A parcela é fluxo de caixa; depreciação é perda estimada de valor do ativo. 
 - desvio percentual de cada preço em relação à sua própria referência;
 - custo econômico mensal estimado, quando ambos tiverem custos calculáveis.
 
-A tela de comparação solicita, para cada veículo, os seis dados-base do custo (quilometragem anual, consumo, preço do combustível, seguro mensal, IPVA anual e manutenção anual). Também aceita financiamento mensal, estacionamento, pedágios, licenciamento anual e depreciação anual estimada. Se os custos de apenas um veículo forem informados, a dimensão de custo fica indisponível; não se presume que o outro tenha custo zero. O resultado detalha os componentes e separa desembolso mensal de custo econômico mensal.
+A tela de comparação solicita, para cada veículo, os seis dados-base do custo (quilometragem anual, consumo, preço do combustível, seguro mensal, IPVA anual e manutenção anual). Quilometragem anual abaixo de 1.000 km também aparece como limitação de plausibilidade para o veículo correspondente, sem ser tratada automaticamente como inválida. Também aceita financiamento mensal, estacionamento, pedágios, licenciamento anual e depreciação anual estimada. Se os custos de apenas um veículo forem informados, a dimensão de custo fica indisponível; não se presume que o outro tenha custo zero. O resultado detalha os componentes e separa desembolso mensal de custo econômico mensal.
 
 A função compara a distância percentual absoluta até cada referência (proximidade matemática, não qualidade da referência). Ela não presume que estar abaixo seja melhor: tanto um valor muito abaixo quanto muito acima ficam distantes da referência. A função não gera pontuação ponderada nem vencedor geral. O resultado mantém `overallVerdict: "insufficient_data"`, pois ainda não há dados verificados sobre estado mecânico, quilometragem, versão, região, histórico, documentação e liquidez. Uma dimensão pode favorecer um veículo enquanto outra favorece o concorrente. Todos os valores são informados pelo usuário e não equivalem a pesquisa externa.
 
