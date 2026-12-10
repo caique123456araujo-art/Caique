@@ -1,6 +1,6 @@
-# Contratos iniciais do domínio
+# Contratos iniciais do domínio e aplicação
 
-Este documento descreve contratos de código já criados em `src/domain/`. Eles não representam integrações reais nem garantem que qualquer informação veicular tenha sido consultada.
+Este documento descreve contratos implementados em `src/domain/` e o primeiro caso de uso em `src/application/`. Eles não representam integrações reais nem garantem que qualquer informação veicular tenha sido consultada.
 
 ## Evidências
 
@@ -30,16 +30,27 @@ O resultado descreve apenas a posição matemática do anúncio em relação à 
 
 `calculateOwnershipCost` estima custo mensal e anual usando valores informados pelo usuário: quilometragem anual, consumo, preço do combustível, seguro, IPVA, manutenção e financiamento.
 
-O resultado depende da qualidade das entradas. Seguro, manutenção e IPVA não são consultados automaticamente. Valores ausentes não devem ser preenchidos com dados inventados.
+Os campos obrigatórios são validados como números finitos e não negativos; consumo precisa ser maior que zero. O resultado depende da qualidade das entradas. Seguro, manutenção e IPVA não são consultados automaticamente.
+
+## Caso de uso: avaliação do veículo
+
+`evaluateVehicle` combina a identidade do veículo, preço anunciado, preço de referência e, opcionalmente, custos de propriedade.
+
+- A comparação só é calculada quando os dois preços são fornecidos.
+- O caso de uso rejeita identidade incompleta e ano-modelo inválido.
+- O resultado identifica sua origem como `user_input_only`.
+- O relatório inclui avisos explícitos de que FIPE, histórico, restrições, leilão e sinistro não foram consultados.
+- Não existe inferência de procedência nem recomendação de compra automática.
 
 ## Normalização de pesquisa
 
 As funções de normalização limpam texto e placa. A validação de placa é apenas sintática; não consulta cadastro, não comprova existência, titularidade, situação ou procedência do veículo.
 
-## Limites atuais
+## Testes e limites atuais
 
+- Dez testes automatizados cobrem normalização, sintaxe de placa, comparação de preço, custos, validação de entradas e caso de uso.
+- Execução isolada validada com TypeScript e Node: dez aprovados.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
-- Não existe persistência ou autenticação.
-- Não existe pagamento.
-- Os cálculos precisam receber testes automatizados antes de serem usados em decisões comerciais.
+- Não existe persistência, autenticação ou pagamento.
+- Os resultados atuais não devem ser apresentados como consulta ou avaliação de mercado real.
