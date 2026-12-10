@@ -103,10 +103,13 @@ function validDate(value: string, label: string): void {
 }
 
 function validateSource(source: MechanicalSource): void {
+  if (!["manufacturer_bulletin", "recall_notice", "technical_document", "inspection_report", "professional_report", "owner_report", "forum_report", "estimated", "user_provided"].includes(source.kind)) {
+    throw new Error("Tipo de fonte mecânica inválido.");
+  }
   requiredText(source.title, "Título da fonte");
   requiredText(source.publisher, "Publicador da fonte");
   requiredText(source.country, "País da fonte");
-  if (typeof source.url !== "string" || !/^https:\/\//i.test(source.url)) {
+  if (typeof source.url !== "string" || !/^https:\/\/[^/\\s]+/i.test(source.url)) {
     throw new Error("A fonte precisa de uma URL HTTPS identificável.");
   }
   validDate(source.accessedAt, "Data de consulta da fonte");
@@ -212,6 +215,7 @@ export function assessMechanicalFindings(
 }
 
 export function validateRepairCostEstimate(estimate: RepairCostEstimate): void {
+  if (estimate.currency !== "BRL") throw new Error("Moeda da estimativa deve ser BRL.");
   requiredText(estimate.region, "Região da estimativa");
   requiredText(estimate.source, "Fonte da estimativa");
   validDate(estimate.validAt, "Data de validade da estimativa");
