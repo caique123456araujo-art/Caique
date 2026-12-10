@@ -226,7 +226,14 @@ export default function EvaluateScreen() {
           title="3. Custo mensal de propriedade"
           description="Opcional. Se começar esta seção, preencha todos os campos obrigatórios. O financiamento é opcional."
         >
-          <Field label="Quilometragem por ano (km)" value={annualDistanceKm} onChangeText={setAnnualDistanceKm} placeholder="Ex.: 12.000" keyboardType="decimal-pad" />
+          <Field
+            label="Quilometragem por ano (km)"
+            value={annualDistanceKm}
+            onChangeText={setAnnualDistanceKm}
+            placeholder="Ex.: 12.000"
+            keyboardType="decimal-pad"
+            hint="Informe o total anual em quilômetros. Ex.: 12.000 significa doze mil km por ano; não digite apenas 12."
+          />
           <Field label="Consumo médio (km/l)" value={fuelConsumption} onChangeText={setFuelConsumption} placeholder="Ex.: 10,5" keyboardType="decimal-pad" />
           <Field label="Preço do combustível por litro (R$)" value={fuelPrice} onChangeText={setFuelPrice} placeholder="Ex.: 6,20" keyboardType="decimal-pad" />
           <Field label="Seguro mensal (R$)" value={monthlyInsurance} onChangeText={setMonthlyInsurance} placeholder="Ex.: 250" keyboardType="decimal-pad" />
