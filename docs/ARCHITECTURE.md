@@ -38,7 +38,8 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 
 ## Estado atual
 
-- A interface inicial está em `app/index.tsx` e permanece demonstrativa; ainda não foi conectada ao caso de uso.
+- A tela inicial em `app/index.tsx` encaminha a busca e os módulos de preço/custos para `app/evaluate.tsx`.
+- A rota `app/evaluate.tsx` permite informar veículo, preço anunciado, referência manual e custos de propriedade; exibe o resultado e as limitações.
 - Os contratos e cálculos puros estão em `src/domain/`.
 - O caso de uso `evaluateVehicle` está em `src/application/evaluate-vehicle.ts`. Ele só combina dados informados pelo usuário e deixa explícito que nenhuma consulta externa ocorreu.
 - A suíte contém dez testes e foi compilada/executada localmente: dez aprovados, nenhum falhou.
@@ -54,7 +55,7 @@ A arquitetura começa como um monólito modular no cliente. Um backend será int
 
 ## Próximas etapas
 
-1. Conectar a interface ao caso de uso sem misturar regras de negócio à tela.
-2. Validar o typecheck completo e o runtime Expo.
-3. Testar navegador e Android; depois iOS.
+1. Validar a nova rota no typecheck completo e no runtime Expo.
+2. Testar o fluxo em navegador e Android; depois iOS.
+3. Corrigir usabilidade e acessibilidade com base nos testes.
 4. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
