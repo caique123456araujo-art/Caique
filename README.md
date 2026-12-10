@@ -24,14 +24,14 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 - Contratos iniciais de veículo e evidências em `src/domain/`.
 - Comparação determinística de preço e calculadora de custo de propriedade.
 - Primeiro caso de uso em `src/application/evaluate-vehicle.ts`, que combina entradas do usuário sem alegar consultas externas.
-- Dez testes automatizados em `tests/domain.test.cjs`, executáveis por `npm run test:domain`.
+- Doze testes automatizados em `tests/domain.test.cjs`, executáveis por `npm run test:domain`.
 - TypeScript e os dez testes foram executados localmente com sucesso em ambiente isolado.
 - Nenhuma API externa, consulta real por placa, autenticação, banco de dados ou pagamento conectado.
 - O typecheck completo do aplicativo Expo e a validação visual em web/dispositivo ainda estão pendentes.
 
 ## Próximos passos
 
-1. Integrar o caso de uso à interface, após validar a experiência visual.
+1. Executar novamente a suíte de domínio após os novos testes de números brasileiros.
 2. Completar typecheck e validação do aplicativo Expo.
 3. Validar web e Android antes de integrações externas.
 4. Avaliar fontes reais somente após verificar autorização, cobertura, qualidade e custo unitário.
