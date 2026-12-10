@@ -2,30 +2,30 @@
 
 ## Direção
 
-Aplicativo TypeScript baseado em Expo, React Native e React Native Web. A intenção é compartilhar regras de negócio entre navegador, Android e iOS, adaptando a apresentação quando necessário.
+Aplicativo TypeScript baseado em Expo, React Native e React Native Web, com regras de negócio compartilhadas entre navegador, Android e iOS.
 
-A arquitetura começa como um monólito modular no cliente. Um backend será introduzido somente quando houver necessidade concreta de persistência, autenticação ou integrações protegidas.
+A arquitetura começa como um monólito modular no cliente. Backend, autenticação e integrações externas serão introduzidos somente quando houver necessidade concreta, revisão de segurança e decisão explícita sobre custos.
 
 ## Estrutura existente
 
-- `app/`: rotas e telas Expo Router. A tela inicial atual é demonstrativa.
-- `src/domain/`: tipos, validações e cálculos puros, sem dependência de React Native.
-- `src/application/`: casos de uso que coordenam o domínio.
-- `tests/`: testes automatizados de domínio e aplicação.
-- `docs/`: escopo, decisões e contratos arquiteturais.
-- Backend e integrações externas: ainda não implementados.
+- `app/`: rotas e telas Expo Router para início, avaliação e comparação.
+- `src/domain/`: tipos, normalização, validações e cálculos puros, sem dependência de React Native.
+- `src/application/`: casos de uso que coordenam o domínio; atualmente inclui `evaluateVehicle`.
+- `tests/`: testes automatizados de domínio e aplicação executados com Node.js.
+- `docs/`: escopo, decisões, contratos e baseline de segurança.
+- Backend, autenticação, persistência e integrações externas: ainda não implementados.
 
 ## Camadas e limites
 
 1. **Apresentação (`app/`)**: recebe entradas, exibe estados e chama casos de uso. Não deve conter regras financeiras nem credenciais.
 2. **Domínio (`src/domain/`)**: tipos canônicos, normalização, validações e cálculos determinísticos. Não importa componentes, APIs ou bibliotecas de interface.
-3. **Aplicação (`src/application/`)**: coordena casos de uso sem acoplar telas a fornecedores. O primeiro caso é `evaluateVehicle`.
+3. **Aplicação (`src/application/`)**: coordena casos de uso sem acoplar telas a fornecedores.
 4. **Integrações (futuras)**: adaptadores para fontes de preço e dados veiculares, sempre por contratos explícitos.
 5. **Backend (futuro)**: autenticação, persistência e chamadas que exijam segredos, autorização, auditoria ou controle de custos.
 
 ## Segurança e confiabilidade
 
-Os controles mínimos de proveniência, privacidade, validação, integridade, auditoria futura e avaliação de fornecedores estão definidos em [SECURITY_BASELINE.md](SECURITY_BASELINE.md). Esse documento é uma diretriz; não implica que os controles de backend já estejam implementados.
+Os controles mínimos de proveniência, privacidade, validação, integridade, auditoria futura e avaliação de fornecedores estão definidos em [SECURITY_BASELINE.md](SECURITY_BASELINE.md). Esse documento é uma diretriz; não implica que controles de backend já estejam implementados.
 
 ## Regras arquiteturais
 
@@ -40,15 +40,17 @@ Os controles mínimos de proveniência, privacidade, validação, integridade, a
 - Dado ausente, não consultado, indisponível e inconclusivo são estados diferentes.
 - Ambientes de desenvolvimento, homologação e produção devem ser separados quando o backend existir.
 
-## Estado atual
+## Estado atual verificado
 
-- A tela inicial em `app/index.tsx` encaminha a busca e os módulos de preço/custos para `app/evaluate.tsx`.
-- A rota `app/evaluate.tsx` permite informar veículo, preço anunciado, referência manual e custos de propriedade; exibe resultado, limitações e um painel de status das evidências do dossiê.
-- Os contratos e cálculos puros estão em `src/domain/`.
-- O caso de uso `evaluateVehicle` está em `src/application/evaluate-vehicle.ts`. Ele só combina dados informados pelo usuário e deixa explícito que nenhuma consulta externa ocorreu.
-- A suíte contém treze testes definidos. A execução completa após as últimas alterações ainda não foi realizada.
-- O typecheck completo e o runtime do aplicativo ainda não foram verificados.
+- A tela inicial `app/index.tsx` encaminha para o fluxo de avaliação.
+- `app/evaluate.tsx` permite informar identidade do veículo, preço anunciado, referência manual e custos de propriedade; apresenta limitações e status das evidências.
+- `app/compare.tsx` oferece comparação manual entre dois veículos, sem vencedor geral automático.
+- O caso de uso `evaluateVehicle` combina somente dados informados pelo usuário e deixa explícito que consultas externas não ocorreram.
+- O domínio contém normalização sintática de placa, análise de preço, comparação, cálculo de custo de propriedade, parsing numérico brasileiro e contratos de inteligência mecânica.
+- A suíte possui 33 testes definidos. A execução local anterior aprovou 27/27; seis testes adicionais foram incluídos nesta revisão e aguardam execução no Termux.
+- O typecheck completo do aplicativo Expo e o runtime das telas ainda não foram verificados.
 - Não há backend, autenticação, persistência, fornecedor externo ou pagamento conectado.
+- A demonstração independente em `spck-demo/` é apenas uma prévia offline; não é a aplicação Expo nem executa consultas reais.
 
 ## Custos e CI
 
@@ -59,7 +61,8 @@ Os controles mínimos de proveniência, privacidade, validação, integridade, a
 
 ## Próximas etapas
 
-1. Validar a nova rota no typecheck completo e no runtime Expo.
-2. Testar o fluxo em navegador e Android; depois iOS.
-3. Corrigir usabilidade e acessibilidade com base nos testes.
-4. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
+1. Executar os 33 testes de domínio após esta revisão.
+2. Executar o typecheck completo do aplicativo Expo.
+3. Validar o runtime no navegador e Android; depois iOS.
+4. Corrigir usabilidade e acessibilidade com base em testes reais.
+5. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
