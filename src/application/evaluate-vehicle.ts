@@ -1,4 +1,4 @@
-import type { Evidence, VehicleDossier, VehicleIdentity } from "../domain/vehicle/types";
+import type { Evidence, MoneyRange, VehicleDossier, VehicleIdentity } from "../domain/vehicle/types";
 import {
   analyzeAskingPrice,
   type PriceAnalysis,
@@ -93,7 +93,7 @@ export function evaluateVehicle(
         ["Valor digitado pelo usuário; não foi obtido de uma consulta FIPE."],
         "Informado pelo usuário",
       )
-    : evidence<VehicleDossier["referencePrice"]["value"] extends infer T ? NonNullable<T> : never>(
+    : evidence<MoneyRange>(
         "not_consulted",
         null,
         ["Nenhum valor de referência foi informado ou consultado."],
