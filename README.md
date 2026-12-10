@@ -23,8 +23,9 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 - Tela inicial demonstrativa em Expo Router.
 - Primeiros contratos de domínio para veículos e evidências.
 - Funções determinísticas iniciais para comparação de preço e custo de propriedade.
-- Nenhuma API externa, consulta por placa, autenticação, banco de dados ou pagamento conectado.
-- Build e testes ainda precisam ser executados em ambiente de desenvolvimento.
+- Seis testes iniciais de domínio e comando local `npm run test:domain`.
+- Nenhuma API externa, consulta real por placa, autenticação, banco de dados ou pagamento conectado.
+- A suíte foi verificada isoladamente; ainda falta executar typecheck e testes no checkout completo e validar o app em web/dispositivo.
 
 ## Próximos passos
 
