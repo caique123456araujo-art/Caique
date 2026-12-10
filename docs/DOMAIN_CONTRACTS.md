@@ -18,7 +18,7 @@ Cada informação externa ou estimada deve carregar:
 
 `VehicleIdentity` identifica marca, modelo e ano-modelo, com campos opcionais para versão, ano de fabricação, combustível e transmissão.
 
-`VehicleDossier` reúne a identidade e blocos de evidência. `user_provided` identifica valores digitados pelo usuário, sem tratá-los como verificados por uma fonte externa. `not_consulted` indica ausência de consulta, nunca resultado negativo. Os campos atuais são um ponto de partida e devem evoluir por migrações/versionamento quando houver persistência.
+`VehicleDossier` reúne a identidade, preço anunciado, preço de referência e blocos de evidência. `user_provided` identifica valores digitados pelo usuário, sem tratá-los como verificados por uma fonte externa. `not_consulted` indica ausência de consulta, nunca resultado negativo. Os campos atuais são um ponto de partida e devem evoluir por migrações/versionamento quando houver persistência.
 
 ## Comparação de preço
 
