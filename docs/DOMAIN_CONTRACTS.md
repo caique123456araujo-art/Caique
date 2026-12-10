@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- 30 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso e parsing numérico brasileiro. A suíte completa ainda aguarda reexecução após as últimas alterações.
+- 33 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso, parsing numérico brasileiro e contratos mecânicos. Os 27 testes anteriores passaram no Termux; seis testes adicionais foram incluídos e ainda precisam ser executados.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
@@ -111,4 +111,4 @@ A classificação da evidência é deliberadamente conservadora:
 
 Recorrência só pode ser registrada com tamanho de amostra, número de casos observados e metodologia. O contrato não calcula nem inventa uma taxa. Estimativas de reparo exigem faixa ordenada, região, data de validade e fonte. Recomendações de manutenção exigem aplicabilidade, fonte e intervalo por quilometragem e/ou tempo. O módulo não produz diagnóstico remoto nem substitui inspeção presencial.
 
-Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo e fonte de manutenção. Eles estão definidos no repositório, mas não foram executados nesta etapa.
+Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo e fonte de manutenção. A execução anterior confirmou 27 testes aprovados; seis testes adicionais cobrem limites da tolerância de preço, separação do financiamento, aplicabilidade por geração/código do motor e cenários válidos dos contratos mecânicos. Esses seis testes adicionais ainda precisam ser executados.
