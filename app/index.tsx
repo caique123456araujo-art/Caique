@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
 const C = {
   bg: "#080D16",
@@ -45,6 +46,7 @@ function SectionTitle({ eyebrow, title, action }: { eyebrow: string; title: stri
 }
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const normalized = useMemo(() => query.trim().toUpperCase(), [query]);
@@ -54,7 +56,7 @@ export default function HomeScreen() {
       setNotice("Digite uma placa ou modelo para começar.");
       return;
     }
-    setNotice("A consulta real será ativada quando conectarmos uma fonte autorizada. Por enquanto, não enviamos nem cobramos nenhuma consulta.");
+    router.push({ pathname: "/evaluate", params: { query: normalized } });
   }
 
   return (
@@ -83,7 +85,7 @@ export default function HomeScreen() {
             <TextInput
               value={query}
               onChangeText={(value) => { setQuery(value); setNotice(""); }}
-              placeholder="Digite a placa ou modelo do veículo"
+              placeholder="Digite a marca ou modelo do veículo"
               placeholderTextColor="#71839A"
               autoCapitalize="characters"
               returnKeyType="search"
@@ -95,7 +97,7 @@ export default function HomeScreen() {
               <Ionicons name="arrow-forward" size={20} color={C.bg} />
             </Pressable>
           </View>
-          {notice ? <Text style={styles.notice}>{notice}</Text> : <Text style={styles.helper}>Comece pela placa ou pelo modelo. Sem consulta paga nesta versão.</Text>}
+          {notice ? <Text style={styles.notice}>{notice}</Text> : <Text style={styles.helper}>Comece pela marca ou modelo. Sem consulta paga nesta versão.</Text>}
           <View style={styles.heroFoot}>
             <View style={styles.heroStat}><Ionicons name="shield-checkmark-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Fontes identificadas</Text></View>
             <View style={styles.heroStat}><Ionicons name="sparkles-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Análise inteligente</Text></View>
@@ -105,7 +107,7 @@ export default function HomeScreen() {
         <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" action="VER MÓDULOS" />
         <View style={styles.grid}>
           {modules.map((item, index) => (
-            <Pressable key={item.title} onPress={() => setNotice(index === 0 ? "A investigação por placa será conectada a fornecedores autorizados na próxima etapa." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
+            <Pressable key={item.title} onPress={() => index === 1 || index === 4 ? router.push("/evaluate") : setNotice(index === 0 ? "A investigação por placa depende de uma fonte autorizada. Nenhuma consulta é realizada nesta versão." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
               <View style={styles.moduleTop}>
                 <View style={styles.moduleIcon}><Ionicons name={item.icon} size={21} color={C.accent} /></View>
                 <Ionicons name="arrow-up-right" size={16} color={C.muted} />
