@@ -1,5 +1,9 @@
 import type { VehicleIdentity } from "../vehicle/types";
-import type { OwnershipCostBreakdown, OwnershipCostInput } from "../ownership/cost-calculator";
+import {
+  calculateOwnershipCost,
+  type OwnershipCostBreakdown,
+  type OwnershipCostInput,
+} from "../ownership/cost-calculator";
 
 export interface VehicleComparisonCandidate {
   id: string;
@@ -116,7 +120,11 @@ export function compareVehicles(
     ? round(((second.askingPrice - second.referencePrice) / second.referencePrice) * 100, 2)
     : null;
 
-  const referenceGap = lowerIsBetterMetric(firstGap, secondGap, "desvio percentual em relação à referência");
+  const referenceGap = lowerIsBetterMetric(
+    firstGap === null ? null : Math.abs(firstGap),
+    secondGap === null ? null : Math.abs(secondGap),
+    "distância percentual até a referência",
+  );
   const monthlyEconomicCost = lowerIsBetterMetric(
     firstCosts?.monthlyEconomicCost ?? null,
     secondCosts?.monthlyEconomicCost ?? null,
@@ -142,5 +150,3 @@ export function compareVehicles(
 function calculateCosts(input: OwnershipCostInput): OwnershipCostBreakdown {
   return calculateOwnershipCost(input);
 }
-
-import { calculateOwnershipCost, type OwnershipCostBreakdown, type OwnershipCostInput } from "../ownership/cost-calculator";
