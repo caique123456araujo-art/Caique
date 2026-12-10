@@ -84,3 +84,13 @@ A calculadora apresenta duas visões para evitar dupla contagem:
 - **Custo econômico estimado:** inclui despesas recorrentes e depreciação estimada, mas exclui a parcela de financiamento.
 
 A parcela é fluxo de caixa; depreciação é perda estimada de valor do ativo. Somá-las em um único total distorceria a leitura econômica. As duas métricas continuam dependentes dos dados fornecidos e não substituem uma análise completa do contrato de crédito ou do valor futuro de revenda.
+
+
+## Comparação estruturada entre veículos
+
+`compareVehicles` compara dois candidatos por dimensões independentes:
+- preço anunciado, quando os dois preços forem informados;
+- desvio percentual de cada preço em relação à sua própria referência;
+- custo econômico mensal estimado, quando ambos tiverem custos calculáveis.
+
+A função não gera pontuação ponderada nem vencedor geral. O resultado mantém `overallVerdict: "insufficient_data"`, pois ainda não há dados verificados sobre estado mecânico, quilometragem, versão, região, histórico, documentação e liquidez. Uma dimensão pode favorecer um veículo enquanto outra favorece o concorrente. Todos os valores são informados pelo usuário e não equivalem a pesquisa externa.
