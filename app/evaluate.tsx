@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { evaluateVehicle, type VehicleEvaluation } from "../src/application/evaluate-vehicle";
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
+import type { EvidenceStatus } from "../src/domain/vehicle/types";
 import { parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
 
 const C = {
@@ -25,6 +26,19 @@ const C = {
   accentDark: "#1C2C18",
   warning: "#F6C66A",
 };
+
+function evidenceLabel(status: EvidenceStatus): string {
+  const labels: Record<EvidenceStatus, string> = {
+    verified: "Verificado",
+    user_provided: "Informado por você",
+    estimated: "Estimado",
+    partial: "Parcial",
+    unavailable: "Indisponível",
+    not_consulted: "Não consultado",
+    not_applicable: "Não aplicável",
+  };
+  return labels[status];
+}
 
 function money(value: number): string {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -251,6 +265,24 @@ export default function EvaluateScreen() {
               </View>
             ) : null}
 
+            <View style={styles.evidenceBox}>
+              <Text style={styles.evidenceTitle}>PAINEL DE EVIDÊNCIAS</Text>
+              {([
+                ["Preço de referência", result.dossier.referencePrice],
+                ["Preço de mercado", result.dossier.marketPrice],
+                ["Histórico de leilão", result.dossier.auctionHistory],
+                ["Histórico de sinistro", result.dossier.accidentHistory],
+                ["Restrições", result.dossier.restrictions],
+                ["Débitos", result.dossier.debts],
+              ] as const).map(([label, item]) => (
+                <View key={label} style={styles.evidenceRow}>
+                  <Text style={styles.evidenceLabel}>{label}</Text>
+                  <Text style={styles.evidenceStatus}>{evidenceLabel(item.status)}</Text>
+                </View>
+              ))}
+              <Text style={styles.hint}>“Não consultado” significa que nenhuma fonte foi verificada. Não significa que o veículo esteja livre de ocorrências.</Text>
+            </View>
+
             <View style={styles.warningBox}>
               <Text style={styles.warningTitle}>LIMITES DESTA ANÁLISE</Text>
               {result.warnings.map((warning) => (
@@ -297,6 +329,11 @@ const styles = StyleSheet.create({
   resultDetail: { color: C.text, fontSize: 12, marginTop: 5 },
   costRows: { marginTop: 12, gap: 7 },
   costRow: { color: "#C7D2DF", fontSize: 11 },
+  evidenceBox: { backgroundColor: "#0B1723", borderColor: C.line, borderWidth: 1, borderRadius: 12, padding: 13, marginTop: 12 },
+  evidenceTitle: { color: C.accent, fontSize: 9, fontWeight: "900", letterSpacing: 1.1, marginBottom: 9 },
+  evidenceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: "#1B2A3B" },
+  evidenceLabel: { color: "#C7D2DF", fontSize: 11 },
+  evidenceStatus: { color: C.warning, fontSize: 10, fontWeight: "800" },
   warningBox: { backgroundColor: "#282316", borderColor: "#62502B", borderWidth: 1, borderRadius: 12, padding: 13, marginTop: 12 },
   warningTitle: { color: C.warning, fontSize: 9, fontWeight: "900", letterSpacing: 1.1, marginBottom: 7 },
   warningText: { color: "#D6C9A7", fontSize: 10, lineHeight: 16, marginTop: 3 },
