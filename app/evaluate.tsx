@@ -294,7 +294,7 @@ export default function EvaluateScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.footer}>AUTO INTELLIGENCE · FERRAMENTA EM DESENVOLVIMENTO</Text>
+        <Text style={styles.footer}>INVESTIGACAR · FERRAMENTA EM DESENVOLVIMENTO</Text>
       </ScrollView>
     </SafeAreaView>
   );
