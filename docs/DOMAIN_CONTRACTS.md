@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- 35 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso, parsing numérico brasileiro, contratos mecânicos e alertas de plausibilidade de quilometragem. Os 33 testes anteriores passaram no Termux; dois testes novos de alerta de quilometragem precisam ser executados após a atualização.
+- A suíte atual contém 39 testes automatizados cobrindo normalização, sintaxe de placa, comparação de preço e veículos, custos de propriedade, validação de entradas, parsing numérico brasileiro, contratos mecânicos, alertas de plausibilidade de quilometragem e investigação mecânica na camada de aplicação. Em 10/12/2026, `npm run typecheck` e `npm run test:domain` passaram localmente no Termux: 39 aprovados, 0 falhas.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
@@ -111,7 +111,7 @@ A classificação da evidência é deliberadamente conservadora:
 
 Recorrência só pode ser registrada com tamanho de amostra, número de casos observados e metodologia. O contrato não calcula nem inventa uma taxa. Estimativas de reparo exigem faixa ordenada, região, data de validade e fonte. Recomendações de manutenção exigem aplicabilidade, fonte e intervalo por quilometragem e/ou tempo. O módulo não produz diagnóstico remoto nem substitui inspeção presencial.
 
-Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo e fonte de manutenção. A execução anterior confirmou 27 testes aprovados; seis testes adicionais cobrem limites da tolerância de preço, separação do financiamento, aplicabilidade por geração/código do motor e cenários válidos dos contratos mecânicos. Esses seis testes adicionais ainda precisam ser executados.
+Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo, fonte de manutenção, aplicabilidade por geração/código do motor e organização dos achados na camada de aplicação. A suíte completa foi executada localmente em 10/12/2026, com 39 testes aprovados e nenhuma falha.
 
 
 ## Caso de uso: investigação do conhecimento mecânico
