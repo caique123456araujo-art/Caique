@@ -18,6 +18,16 @@ export interface EvaluateVehicleInput {
   createdAt?: string;
 }
 
+export type ReportFindingLevel = "info" | "attention";
+
+export interface VehicleReport {
+  headline: string;
+  priceAssessment: string;
+  dataCoverage: "insufficient";
+  findings: Array<{ level: ReportFindingLevel; title: string; detail: string }>;
+  nextSteps: string[];
+}
+
 export interface VehicleEvaluation {
   id: string;
   vehicle: VehicleIdentity;
@@ -26,6 +36,7 @@ export interface VehicleEvaluation {
   priceAnalysis: PriceAnalysis | null;
   ownershipCosts: OwnershipCostBreakdown | null;
   dossier: VehicleDossier;
+  report: VehicleReport;
   warnings: string[];
   dataStatus: "user_input_only";
 }
@@ -157,6 +168,66 @@ export function evaluateVehicle(
     warnings.push("Custo de propriedade ainda não calculado.");
   }
 
+  const findings: VehicleReport["findings"] = [
+    {
+      level: "attention",
+      title: "Procedência ainda não investigada",
+      detail: "Leilão, sinistro, restrições e débitos não foram consultados. Não é possível concluir que o veículo esteja livre de ocorrências.",
+    },
+    {
+      level: "attention",
+      title: "Preço de mercado não confirmado",
+      detail: "A comparação disponível usa somente os valores informados. Não representa cotação FIPE nem pesquisa de anúncios equivalentes.",
+    },
+  ];
+
+  if (priceAnalysis) {
+    findings.push({
+      level: "info",
+      title: "Comparação matemática concluída",
+      detail:
+        priceAnalysis.position === "below_reference"
+          ? "O valor informado está abaixo da referência informada. Isso não comprova oportunidade: investigue procedência, estado e condições da oferta."
+          : priceAnalysis.position === "above_reference"
+            ? "O valor informado está acima da referência informada. Compare anúncios equivalentes e considere estado, versão, região e histórico."
+            : "O valor informado está próximo da referência informada, dentro da tolerância configurada. Isso não confirma que seja um preço justo de mercado.",
+    });
+  } else {
+    findings.push({
+      level: "attention",
+      title: "Comparação de preço pendente",
+      detail: "Informe preço anunciado e uma referência confiável para fazer a comparação matemática.",
+    });
+  }
+
+  if (ownershipCosts) {
+    findings.push({
+      level: "info",
+      title: "Custo de propriedade estimado",
+      detail: "A estimativa mensal foi calculada com os valores fornecidos. Não inclui itens não informados, como estacionamento, lavagens, depreciação e eventuais reparos extraordinários.",
+    });
+  }
+
+  const report: VehicleReport = {
+    headline: "Ainda não há evidências suficientes para recomendar a compra.",
+    priceAssessment: priceAnalysis
+      ? priceAnalysis.position === "below_reference"
+        ? "Abaixo da referência informada"
+        : priceAnalysis.position === "above_reference"
+          ? "Acima da referência informada"
+          : "Próximo da referência informada"
+      : "Preço ainda não comparado",
+    dataCoverage: "insufficient",
+    findings,
+    nextSteps: [
+      "Confirmar a identidade, versão e ano do veículo com os documentos.",
+      "Consultar FIPE e comparar anúncios equivalentes da mesma versão e região.",
+      "Verificar histórico de leilão, sinistro, restrições e débitos em fontes legítimas e autorizadas.",
+      "Solicitar vistoria cautelar e inspeção mecânica independente antes de fechar negócio.",
+      "Conferir documentação, titularidade e condições de pagamento presencialmente.",
+    ],
+  };
+
   return {
     id: input.id,
     vehicle,
@@ -165,6 +236,7 @@ export function evaluateVehicle(
     priceAnalysis,
     ownershipCosts,
     dossier,
+    report,
     warnings,
     dataStatus: "user_input_only",
   };
