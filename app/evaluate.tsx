@@ -289,9 +289,12 @@ export default function EvaluateScreen() {
 
             {result.ownershipCosts ? (
               <View style={styles.resultBlock}>
-                <Text style={styles.resultLabel}>Custo estimado</Text>
+                <Text style={styles.resultLabel}>Desembolso mensal estimado</Text>
                 <Text style={styles.monthlyValue}>{money(result.ownershipCosts.totalMonthly)} / mês</Text>
-                <Text style={styles.resultDetail}>{money(result.ownershipCosts.totalAnnual)} / ano</Text>
+                <Text style={styles.resultDetail}>{money(result.ownershipCosts.totalAnnual)} / ano · inclui a parcela do financiamento, se informada.</Text>
+                <Text style={[styles.resultLabel, { marginTop: 14 }]}>Custo econômico estimado</Text>
+                <Text style={styles.resultValue}>{money(result.ownershipCosts.monthlyEconomicCost)} / mês</Text>
+                <Text style={styles.resultDetail}>{money(result.ownershipCosts.annualEconomicCost)} / ano · inclui depreciação estimada e não soma a parcela do financiamento.</Text>
                 <View style={styles.costRows}>
                   <Text style={styles.costRow}>Combustível  {money(result.ownershipCosts.monthlyFuel)}</Text>
                   <Text style={styles.costRow}>Seguro  {money(result.ownershipCosts.monthlyInsurance)}</Text>
