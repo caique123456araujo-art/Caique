@@ -66,8 +66,8 @@ export default function HomeScreen() {
           <View style={styles.brand}>
             <View style={styles.brandMark}><Ionicons name="aperture" size={21} color={C.bg} /></View>
             <View>
-              <Text style={styles.brandName}>AUTO<Text style={{ color: C.accent }}>INTELLIGENCE</Text></Text>
-              <Text style={styles.brandSub}>DECISÕES AUTOMOTIVAS, COM INTELIGÊNCIA</Text>
+              <Text style={styles.brandName}>INVESTIGA<Text style={{ color: C.accent }}>CAR</Text></Text>
+              <Text style={styles.brandSub}>INVESTIGAÇÃO VEICULAR PARA DECIDIR MELHOR</Text>
             </View>
           </View>
           <Pressable style={styles.avatar} accessibilityRole="button" accessibilityLabel="Perfil">
@@ -77,7 +77,7 @@ export default function HomeScreen() {
 
         <View style={styles.hero}>
           <View style={styles.heroGlow} />
-          <View style={styles.pill}><View style={styles.liveDot} /><Text style={styles.pillText}>CENTRAL DE INTELIGÊNCIA AUTOMOTIVA</Text></View>
+          <View style={styles.pill}><View style={styles.liveDot} /><Text style={styles.pillText}>CENTRAL DE INVESTIGAÇÃO VEICULAR</Text></View>
           <Text style={styles.heroTitle}>Antes de comprar,{ "\n" }<Text style={styles.heroAccent}>saiba tudo.</Text></Text>
           <Text style={styles.heroCopy}>Investigue, avalie e entenda o verdadeiro custo de um veículo. Uma decisão melhor começa com informação.</Text>
           <View style={styles.searchBox}>
@@ -129,7 +129,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.footer}>
-          <Text style={styles.footerBrand}>AUTO INTELLIGENCE <Text style={{ color: C.accent }}>•</Text> V0.1</Text>
+          <Text style={styles.footerBrand}>INVESTIGACAR <Text style={{ color: C.accent }}>•</Text> V0.1</Text>
           <Text style={styles.footerText}>Projeto em desenvolvimento · Dados demonstrativos não utilizados como consulta real</Text>
         </View>
       </ScrollView>
