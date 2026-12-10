@@ -2,38 +2,57 @@
 
 ## Direção
 
-Monorepo TypeScript com Expo/React Native e suporte web via React Native Web. O mesmo domínio de negócio deverá servir às três plataformas, enquanto a interface poderá adaptar navegação e componentes.
+Aplicativo TypeScript baseado em Expo, React Native e React Native Web. A intenção é compartilhar regras de negócio entre navegador, Android e iOS, adaptando a apresentação quando necessário.
 
-## Camadas
+A arquitetura começa como um monólito modular no cliente. Um backend será introduzido somente quando houver necessidade concreta de persistência, autenticação ou integrações protegidas.
 
-- **apps/client:** experiência do comprador (web, Android e iOS).
-- **packages/domain:** tipos, regras puras e cálculos sem dependência de interface.
-- **packages/ui:** componentes visuais compartilhados quando fizer sentido.
-- **backend:** Supabase (Auth, Postgres, Storage e Edge Functions) somente após configurar projeto e políticas.
-- **integrations:** adaptadores para FIPE e fornecedores de dados, isolados do domínio.
+## Estrutura existente
+
+- `app/`: rotas e telas Expo Router. A tela inicial atual é demonstrativa.
+- `src/domain/`: regras puras e contratos do domínio, sem dependência de React Native.
+- `docs/`: escopo, decisões e contratos arquiteturais.
+- `backend/`: ainda não implementado.
+- `integrations/`: ainda não implementado.
+
+## Camadas e limites
+
+1. **Apresentação (`app/`)**: recebe entradas, exibe estados e chama funções de aplicação/domínio. Não deve conter regras financeiras nem credenciais.
+2. **Domínio (`src/domain/`)**: tipos canônicos, normalização, validações e cálculos determinísticos. Não importa componentes, APIs ou bibliotecas de interface.
+3. **Aplicação (futura)**: coordena casos de uso, cache e repositórios sem acoplar telas a fornecedores.
+4. **Integrações (futuras)**: adaptadores para fontes de preço e dados veiculares, sempre por contratos explícitos.
+5. **Backend (futuro)**: autenticação, persistência e chamadas que exijam segredos, autorização, auditoria ou controle de custos.
 
 ## Regras arquiteturais
 
 - Chaves privadas nunca ficam no aplicativo nem no repositório.
-- Toda chamada a fornecedor pago passa pelo backend, com autorização, idempotência, limite de gasto e registro de auditoria.
+- O cliente não chama diretamente fornecedores pagos nem serviços de IA que exijam segredo.
+- Toda chamada a fornecedor pago passa pelo backend, com autorização, idempotência, limite de gasto e auditoria.
 - Não chamar fornecedor pago durante renderização ou pré-visualização.
 - Não guardar placa, CPF ou histórico pessoal sem necessidade e política definida.
-- RLS obrigatória para dados privados no Supabase.
-- Cálculos financeiros devem ser determinísticos e testados; IA explica, não substitui cálculo.
-- Cada integração precisa de contrato, limites, política de retenção e fallback.
-- Ambientes de desenvolvimento, homologação e produção separados.
+- RLS será obrigatória para dados privados caso Supabase seja adotado.
+- Cálculos financeiros devem ser determinísticos e testáveis; IA poderá explicar resultados, não substituir cálculos nem inventar fatos.
+- Cada integração precisa de contrato, limites, política de retenção, origem, data e tratamento de falhas.
+- Dado ausente, não consultado, indisponível e inconclusivo são estados diferentes.
+- Ambientes de desenvolvimento, homologação e produção devem ser separados quando o backend existir.
+
+## Estado atual
+
+- A interface inicial está em `app/index.tsx` e permanece demonstrativa.
+- Os primeiros contratos de veículo/evidência e cálculos puros estão em `src/domain/`.
+- Não há backend, autenticação, persistência, fornecedor externo ou pagamento conectado.
+- A aplicação ainda precisa de instalação de dependências, typecheck e validação real em web/dispositivo.
 
 ## Custos e CI
 
 - Não criar workflows do GitHub Actions neste início.
-- Testes locais primeiro; CI só será ativada depois de verificar limites gratuitos e configurar execução econômica.
-- Supabase permanece desligado até a criação/seleção explícita de projeto e revisão de custos.
+- Priorizar validações locais e ferramentas gratuitas.
+- Supabase permanece desconectado até decisão explícita e revisão de custos.
 - Não inserir credenciais ou dados reais neste repositório.
 
-## Evolução
+## Próximas etapas
 
-1. Protótipo funcional com dados de demonstração claramente marcados.
-2. Testes de domínio e acessibilidade.
-3. Backend e autenticação após revisão de segurança.
-4. Fontes externas somente com autorização e custo unitário documentado.
-5. Homologação Android/iOS e publicação após validação legal e operacional.
+1. Validar os contratos e cálculos do domínio com testes automatizados.
+2. Criar casos de uso e estados demonstrativos para o primeiro fluxo de avaliação.
+3. Conectar a interface aos casos de uso sem alterar a identidade visual sem aprovação.
+4. Validar navegador e Android; depois iOS.
+5. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
