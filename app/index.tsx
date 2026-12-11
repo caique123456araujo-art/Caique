@@ -90,7 +90,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.hero}>
-          <View style={styles.heroGlow} />
+          <View pointerEvents="none" style={styles.heroGlow} />
           <View style={styles.pill}><View style={styles.liveDot} /><Text style={styles.pillText}>CENTRAL DE INVESTIGAÇÃO VEICULAR</Text></View>
           <Text style={styles.heroTitle}>Antes de comprar,{ "\n" }<Text style={styles.heroAccent}>saiba tudo.</Text></Text>
           <Text style={styles.heroCopy}>Investigue, avalie e entenda o verdadeiro custo de um veículo. Uma decisão melhor começa com informação.</Text>
