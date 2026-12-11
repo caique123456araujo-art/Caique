@@ -81,9 +81,12 @@ export function parseBrazilianNumber(value: string): number {
     throw new Error("O valor informado está fora do limite permitido.");
   }
 
-  // Prevent accepting integer magnitudes that JavaScript cannot represent exactly.
-  if (!Number.isSafeInteger(Math.trunc(parsed))) {
-    throw new Error("O valor informado excede a precisão numérica segura.");
+  // Keep both the integer magnitude and cent-level representation within safe integer range.
+  if (
+    !Number.isSafeInteger(Math.trunc(parsed)) ||
+    !Number.isSafeInteger(Math.round(Math.abs(parsed) * 100))
+  ) {
+    throw new Error("O valor informado excede a precisão numérica segura para cálculos financeiros.");
   }
 
   return parsed;
