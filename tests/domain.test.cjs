@@ -152,8 +152,8 @@ test("parses Brazilian thousands and decimal separators safely", () => {
   assert.equal(parseBrazilianNumber("10,5"), 10.5);
   assert.equal(parseBrazilianNumber("6.20"), 6.2);
   assert.equal(parseBrazilianNumber("R$ 2.450,90"), 2450.9);
+  assert.equal(parseBrazilianNumber("1.234"), 1234);
   assert.equal(parseBrazilianNumber("1.234.567"), 1234567);
-  assert.equal(parseBrazilianNumber("1234.567"), 1234.567);
 });
 
 test("rejects malformed Brazilian numeric input", () => {
@@ -162,6 +162,9 @@ test("rejects malformed Brazilian numeric input", () => {
   assert.throws(() => parseBrazilianNumber("1.2,3"));
   assert.throws(() => parseBrazilianNumber("1.23.456"));
   assert.throws(() => parseBrazilianNumber("12.34.567,89"));
+  assert.throws(() => parseBrazilianNumber("1234.567"));
+  assert.throws(() => parseBrazilianNumber("01.234"));
+  assert.throws(() => parseBrazilianNumber("9007199254740992"));
   assert.throws(() => parseBrazilianNumber("1234.567.890"));
   assert.throws(() => parseBrazilianNumber("1R$2"));
   assert.throws(() => parseBrazilianNumber("12 R$"));
