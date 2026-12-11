@@ -502,3 +502,71 @@ test("includes low-mileage warnings in the evaluation report and comparison limi
   );
   assert.ok(comparison.limitations.some((limitation) => /Veículo A:/.test(limitation) && /inferior a 1\.000 km/.test(limitation)));
 });
+
+
+const { investigateMechanicalKnowledge } = require("../.test-build/application/investigate-mechanical-knowledge.js");
+
+test("organizes matching mechanical findings without diagnosing the individual vehicle", () => {
+  const report = investigateMechanicalKnowledge({
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2019 },
+    findings: [
+      mechanicalFinding,
+      { ...mechanicalFinding, id: "owner-note", title: "Relato isolado", source: { ...mechanicalSource, kind: "owner_report" } },
+      { ...mechanicalFinding, id: "other-year", applicability: { ...mechanicalFinding.applicability, modelYearFrom: 2021, modelYearTo: 2022 } },
+    ],
+  });
+
+  assert.equal(report.coverage, "matching_entries");
+  assert.equal(report.applicableFindings.length, 2);
+  assert.equal(report.otherApplicabilityFindings.length, 1);
+  assert.equal(report.evidenceCounts.officialOrTechnical, 1);
+  assert.equal(report.evidenceCounts.reported, 1);
+  assert.ok(report.limitations.some((item) => /não comprova que este veículo individual/.test(item)));
+  assert.ok(report.limitations.some((item) => /autenticidade, a autoridade do publicador/.test(item)));
+});
+
+test("does not treat an empty mechanical catalog as a clean bill of health", () => {
+  const report = investigateMechanicalKnowledge({
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2020 },
+    findings: [],
+  });
+
+  assert.equal(report.coverage, "no_catalog_entries");
+  assert.match(report.headline, /não há registros mecânicos cadastrados/);
+  assert.ok(report.limitations.some((item) => /não significa ausência de defeitos/.test(item)));
+  assert.ok(report.nextSteps.some((item) => /inspeção presencial/.test(item)));
+});
+
+test("does not claim a match when generation or engine code required by the source is missing", () => {
+  const finding = {
+    ...mechanicalFinding,
+    applicability: { ...mechanicalFinding.applicability, generation: "10th", engineCode: "L15B" },
+  };
+  const report = investigateMechanicalKnowledge({
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2019 },
+    findings: [finding],
+  });
+
+  assert.equal(report.coverage, "no_matching_entries");
+  assert.equal(report.applicableFindings.length, 0);
+});
+
+test("rejects duplicate mechanical finding identifiers in a catalog", () => {
+  assert.throws(() => investigateMechanicalKnowledge({
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2019 },
+    findings: [mechanicalFinding, mechanicalFinding],
+  }), /duplicados/);
+});
+
+test("rejects malformed runtime input before reading vehicle or finding fields", () => {
+  assert.throws(() => investigateMechanicalKnowledge(null), /dados da investigação/);
+  assert.throws(() => investigateMechanicalKnowledge({ vehicle: null, findings: [] }), /identidade do veículo/);
+  assert.throws(() => investigateMechanicalKnowledge({
+    vehicle: { make: 42, model: "Civic", modelYear: 2019 },
+    findings: [],
+  }), /marca e modelo/);
+  assert.throws(() => investigateMechanicalKnowledge({
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2019 },
+    findings: [null],
+  }), /registro mecânico inválido/);
+});

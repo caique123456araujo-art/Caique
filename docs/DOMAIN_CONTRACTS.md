@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- 35 testes automatizados estão definidos para normalização, sintaxe de placa, comparação de preço, comparação entre veículos, custos, validação de entradas, caso de uso, parsing numérico brasileiro, contratos mecânicos e alertas de plausibilidade de quilometragem. Os 33 testes anteriores passaram no Termux; dois testes novos de alerta de quilometragem precisam ser executados após a atualização.
+- A suíte atual contém 40 testes automatizados cobrindo normalização, sintaxe de placa, comparação de preço e veículos, custos de propriedade, validação de entradas, parsing numérico brasileiro, contratos mecânicos, alertas de plausibilidade de quilometragem e investigação mecânica na camada de aplicação. Em 10/12/2026, a suíte compilada confirmou 40 testes aprovados e 0 falhas.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
@@ -104,11 +104,23 @@ O módulo `src/domain/mechanical/mechanical-knowledge.ts` estabelece contratos p
 Cada achado exige componente, sintomas, condições de ocorrência, gravidade acompanhada de critério, aplicabilidade por marca/modelo/faixa de ano e fonte identificável com URL HTTPS e data de consulta. Geração e código do motor podem restringir ainda mais a aplicação. Quando esses detalhes forem exigidos pela fonte, a ausência deles impede marcar o achado como aplicável.
 
 A classificação da evidência é deliberadamente conservadora:
-- `official_or_technical`: boletim do fabricante, aviso oficial de recall ou documento técnico. Isso comprova que existe documentação sobre o tema, não que o veículo individual tenha o defeito.
+- `official_or_technical`: boletim do fabricante, aviso oficial de recall ou documento técnico. Isso comprova que existe documentação sobre o tema, não que o veículo individual tenha o defeito. O nível é derivado do tipo de fonte cadastrado; o contrato não autentica o publicador nem verifica independentemente o conteúdo original. Essa checagem precisa ocorrer na curadoria antes de qualquer registro ser apresentado como oficial.
 - `observed_case`: laudo de inspeção ou relatório profissional. Descreve um caso observado, sem provar prevalência na frota.
 - `reported`: relato de proprietário ou fórum. É sinal para investigação, não defeito confirmado.
 - `unverified`: estimativa ou informação fornecida pelo usuário.
 
 Recorrência só pode ser registrada com tamanho de amostra, número de casos observados e metodologia. O contrato não calcula nem inventa uma taxa. Estimativas de reparo exigem faixa ordenada, região, data de validade e fonte. Recomendações de manutenção exigem aplicabilidade, fonte e intervalo por quilometragem e/ou tempo. O módulo não produz diagnóstico remoto nem substitui inspeção presencial.
 
-Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo e fonte de manutenção. A execução anterior confirmou 27 testes aprovados; seis testes adicionais cobrem limites da tolerância de preço, separação do financiamento, aplicabilidade por geração/código do motor e cenários válidos dos contratos mecânicos. Esses seis testes adicionais ainda precisam ser executados.
+Os testes de domínio cobrem classificação conservadora, compatibilidade por ano, exigência de fonte e data, validação de amostra, faixa de custo, fonte de manutenção, aplicabilidade por geração/código do motor e organização dos achados na camada de aplicação. A suíte completa foi executada localmente em 10/12/2026, com 40 testes aprovados e nenhuma falha.
+
+
+## Caso de uso: investigação do conhecimento mecânico
+
+`investigateMechanicalKnowledge` organiza uma lista de achados previamente cadastrados para uma identidade veicular. A função:
+- valida identidade e identificadores únicos dos achados;
+- separa registros compatíveis da configuração informada dos que não correspondem;
+- contabiliza os níveis de evidência sem elevar relatos a confirmações;
+- diferencia base vazia, base sem correspondência e base com registros correspondentes;
+- apresenta limitações e próximos passos de inspeção.
+
+Este caso de uso não consulta internet, fabricantes, oficinas, recalls ou bases externas. Uma correspondência indica apenas que a documentação se aplica à configuração declarada; não diagnostica o veículo individual. Uma base vazia ou sem correspondências nunca deve ser exibida como “sem defeitos” ou “sem recalls”. A próxima etapa é alimentar a base somente com documentos legítimos, rastreáveis, datados e revisados.
