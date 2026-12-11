@@ -55,8 +55,19 @@ export function parseBrazilianNumber(value: string): number {
       if (!/^\d+$/.test(integerPart) || !/^\d+$/.test(decimalPart)) {
         throw new Error("Número inválido. Confira os separadores.");
       }
-      const isThousandsGroup = /^[1-9]\d{0,2}$/.test(integerPart) && /^\d{3}$/.test(decimalPart);
-      normalized = isThousandsGroup ? `${integerPart}${decimalPart}` : unsigned;
+
+      if (decimalPart.length === 3) {
+        if (/^[1-9]\d{0,2}$/.test(integerPart)) {
+          // In Brazilian notation, a single dot followed by three digits is a thousands group.
+          normalized = `${integerPart}${decimalPart}`;
+        } else {
+          // Reject ambiguous/malformed three-digit dot groups instead of silently treating them as decimals.
+          throw new Error("Número ambíguo. Use vírgula para decimais ou agrupamento de milhares válido.");
+        }
+      } else {
+        // Keep compatibility with decimal-dot input when it cannot be a thousands group.
+        normalized = unsigned;
+      }
     } else {
       if (!/^\d+$/.test(unsigned)) {
         throw new Error("Número inválido. Confira os separadores.");
@@ -69,5 +80,11 @@ export function parseBrazilianNumber(value: string): number {
   if (!Number.isFinite(parsed)) {
     throw new Error("O valor informado está fora do limite permitido.");
   }
+
+  // Prevent accepting integer magnitudes that JavaScript cannot represent exactly.
+  if (!Number.isSafeInteger(Math.trunc(parsed))) {
+    throw new Error("O valor informado excede a precisão numérica segura.");
+  }
+
   return parsed;
 }
