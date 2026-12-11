@@ -92,7 +92,8 @@ function Section({ title, description, children }: {
 
 export default function EvaluateScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ query?: string }>();
+  const params = useLocalSearchParams<{ query?: string; plate?: string }>();
+  const plate = typeof params.plate === "string" ? params.plate : "";
   const [make, setMake] = useState("");
   const [model, setModel] = useState(
     typeof params.query === "string" ? params.query : "",
@@ -209,6 +210,11 @@ export default function EvaluateScreen() {
         </View>
 
         <Section title="1. Identificação do veículo">
+          {plate ? (
+            <Text style={styles.plateNotice}>
+              Placa informada: {plate}. Ela ainda não foi consultada em uma base oficial nesta versão. Confirme a identificação pelos documentos do veículo.
+            </Text>
+          ) : null}
           <Field label="Marca" value={make} onChangeText={setMake} placeholder="Ex.: Honda" />
           <Field label="Modelo e versão" value={model} onChangeText={setModel} placeholder="Ex.: Civic EXL" />
           <Field label="Ano-modelo" value={modelYear} onChangeText={setModelYear} placeholder="Ex.: 2020" keyboardType="number-pad" />
@@ -367,6 +373,7 @@ const styles = StyleSheet.create({
   label: { color: "#C7D2DF", fontSize: 11, fontWeight: "700", marginBottom: 7 },
   input: { backgroundColor: "#0A1320", borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: C.text, fontSize: 14 },
   hint: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 6 },
+  plateNotice: { color: "#D6C9A7", backgroundColor: "#282316", borderColor: "#62502B", borderWidth: 1, borderRadius: 10, padding: 11, fontSize: 11, lineHeight: 17, marginTop: 9 },
   calculateButton: { backgroundColor: C.accent, borderRadius: 13, paddingVertical: 16, alignItems: "center", marginTop: 3, marginBottom: 18 },
   calculateText: { color: C.bg, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
   pressed: { opacity: 0.75 },
