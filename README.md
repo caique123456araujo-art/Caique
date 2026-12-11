@@ -20,20 +20,29 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 
 ## Estado atual
 
-- Tela inicial em Expo Router conectada à nova rota de avaliação em `app/evaluate.tsx`.
-- Contratos iniciais de veículo e evidências em `src/domain/`.
-- Comparação determinística de preço e calculadora de custo de propriedade.
-- Primeiro caso de uso em `src/application/evaluate-vehicle.ts`, que combina entradas do usuário sem alegar consultas externas.
-- Treze testes automatizados em `tests/domain.test.cjs`, executáveis por `npm run test:domain`.
-- A execução anterior confirmou dez testes; dois novos testes de parsing foram adicionados e aguardam reexecução.
+- Aplicativo Expo Router com telas de início, avaliação e comparação manual.
+- Contratos de veículo, evidências e conhecimento mecânico em `src/domain/`.
+- Análise determinística de preço e calculadora de custo de propriedade, incluindo separação entre desembolso e custo econômico.
+- Caso de uso `evaluateVehicle` para estruturar avaliação com dados fornecidos pelo usuário.
+- Caso de uso `investigateMechanicalKnowledge` para organizar achados mecânicos previamente cadastrados, verificar compatibilidade declarada e classificar níveis de evidência.
+- Validação de entradas em runtime, normalização sintática de placa e parsing de números no padrão brasileiro.
+- Suíte de domínio com 40 testes automatizados em `tests/domain.test.cjs`, executável por `npm run test:domain`. A suíte passou integralmente na branch de integração antes do merge; a repetição na `main` está em andamento.
+- `npm run typecheck` executado e aprovado localmente na `main` após a sincronização.
+- A prévia web foi iniciada anteriormente com Expo; isso não equivale à homologação completa em dispositivos.
 - Nenhuma API externa, consulta real por placa, autenticação, banco de dados ou pagamento conectado.
-- O typecheck completo do aplicativo Expo e a validação visual em web/dispositivo ainda estão pendentes.
+
+## Limites importantes
+
+A investigação mecânica ainda não possui uma base real de defeitos, boletins ou intervalos de manutenção. O caso de uso organiza registros fornecidos ao sistema; não consulta fabricantes, oficinas, recalls ou a internet e não diagnostica um veículo individual.
+
+A ausência de registros ou de correspondência não significa ausência de defeitos, recalls, sinistros ou restrições. A avaliação atual não substitui vistoria, laudo cautelar, consulta oficial ou orientação profissional.
 
 ## Próximos passos
 
-1. Executar novamente a suíte de domínio após os novos testes de números brasileiros.
-2. Completar typecheck e validação do aplicativo Expo.
-3. Validar web e Android antes de integrações externas.
-4. Avaliar fontes reais somente após verificar autorização, cobertura, qualidade e custo unitário.
+1. Confirmar a execução dos 40 testes na `main`.
+2. Fazer revisão técnica da camada mecânica e dos contratos de evidência.
+3. Validar os fluxos e a usabilidade no navegador e em Android.
+4. Planejar uma base mecânica curada, com documentos legítimos, fontes rastreáveis, datas e revisão humana.
+5. Avaliar fontes externas somente após verificar autorização, cobertura, qualidade e custo unitário.
 
 Consulte [docs/PRODUCT_SCOPE.md](docs/PRODUCT_SCOPE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DOMAIN_CONTRACTS.md](docs/DOMAIN_CONTRACTS.md) e o [baseline de segurança e confiabilidade](docs/SECURITY_BASELINE.md).
