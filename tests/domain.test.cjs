@@ -522,6 +522,7 @@ test("organizes matching mechanical findings without diagnosing the individual v
   assert.equal(report.evidenceCounts.officialOrTechnical, 1);
   assert.equal(report.evidenceCounts.reported, 1);
   assert.ok(report.limitations.some((item) => /não comprova que este veículo individual/.test(item)));
+  assert.ok(report.limitations.some((item) => /autenticidade, a autoridade do publicador/.test(item)));
 });
 
 test("does not treat an empty mechanical catalog as a clean bill of health", () => {
