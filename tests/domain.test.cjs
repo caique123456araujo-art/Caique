@@ -557,3 +557,16 @@ test("rejects duplicate mechanical finding identifiers in a catalog", () => {
     findings: [mechanicalFinding, mechanicalFinding],
   }), /duplicados/);
 });
+
+test("rejects malformed runtime input before reading vehicle or finding fields", () => {
+  assert.throws(() => investigateMechanicalKnowledge(null), /dados da investigação/);
+  assert.throws(() => investigateMechanicalKnowledge({ vehicle: null, findings: [] }), /identidade do veículo/);
+  assert.throws(() => investigateMechanicalKnowledge({
+    vehicle: { make: 42, model: "Civic", modelYear: 2019 },
+    findings: [],
+  }), /marca e modelo/);
+  assert.throws(() => investigateMechanicalKnowledge({
+    vehicle: { make: "Honda", model: "Civic", modelYear: 2019 },
+    findings: [null],
+  }), /registro mecânico inválido/);
+});
