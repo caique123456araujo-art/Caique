@@ -36,7 +36,18 @@ export interface MechanicalKnowledgeReport {
 export function investigateMechanicalKnowledge(
   input: InvestigateMechanicalKnowledgeInput,
 ): MechanicalKnowledgeReport {
-  if (!input.vehicle.make.trim() || !input.vehicle.model.trim()) {
+  if (!input || typeof input !== "object") {
+    throw new Error("Informe os dados da investigação mecânica.");
+  }
+  if (!input.vehicle || typeof input.vehicle !== "object") {
+    throw new Error("Informe a identidade do veículo para a investigação mecânica.");
+  }
+  if (
+    typeof input.vehicle.make !== "string" ||
+    typeof input.vehicle.model !== "string" ||
+    !input.vehicle.make.trim() ||
+    !input.vehicle.model.trim()
+  ) {
     throw new Error("Informe marca e modelo para investigar conhecimento mecânico.");
   }
   if (!Number.isInteger(input.vehicle.modelYear) ||
@@ -45,6 +56,9 @@ export function investigateMechanicalKnowledge(
   }
   if (!Array.isArray(input.findings)) {
     throw new Error("A base de achados mecânicos precisa ser uma lista.");
+  }
+  if (input.findings.some((finding) => !finding || typeof finding !== "object")) {
+    throw new Error("A base contém um registro mecânico inválido.");
   }
 
   const ids = input.findings.map((finding) => finding.id);
