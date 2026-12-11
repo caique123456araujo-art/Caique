@@ -163,6 +163,10 @@ test("rejects malformed Brazilian numeric input", () => {
   assert.throws(() => parseBrazilianNumber("1.23.456"));
   assert.throws(() => parseBrazilianNumber("12.34.567,89"));
   assert.throws(() => parseBrazilianNumber("1234.567.890"));
+  assert.throws(() => parseBrazilianNumber("1R$2"));
+  assert.throws(() => parseBrazilianNumber("12 R$"));
+  assert.throws(() => parseBrazilianNumber("1 2"));
+  assert.throws(() => parseBrazilianNumber("1.234 567"));
   assert.throws(() => parseBrazilianNumber("abc"));
 });
 
