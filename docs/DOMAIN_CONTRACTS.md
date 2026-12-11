@@ -104,7 +104,7 @@ O módulo `src/domain/mechanical/mechanical-knowledge.ts` estabelece contratos p
 Cada achado exige componente, sintomas, condições de ocorrência, gravidade acompanhada de critério, aplicabilidade por marca/modelo/faixa de ano e fonte identificável com URL HTTPS e data de consulta. Geração e código do motor podem restringir ainda mais a aplicação. Quando esses detalhes forem exigidos pela fonte, a ausência deles impede marcar o achado como aplicável.
 
 A classificação da evidência é deliberadamente conservadora:
-- `official_or_technical`: boletim do fabricante, aviso oficial de recall ou documento técnico. Isso comprova que existe documentação sobre o tema, não que o veículo individual tenha o defeito.
+- `official_or_technical`: boletim do fabricante, aviso oficial de recall ou documento técnico. Isso comprova que existe documentação sobre o tema, não que o veículo individual tenha o defeito. O nível é derivado do tipo de fonte cadastrado; o contrato não autentica o publicador nem verifica independentemente o conteúdo original. Essa checagem precisa ocorrer na curadoria antes de qualquer registro ser apresentado como oficial.
 - `observed_case`: laudo de inspeção ou relatório profissional. Descreve um caso observado, sem provar prevalência na frota.
 - `reported`: relato de proprietário ou fórum. É sinal para investigação, não defeito confirmado.
 - `unverified`: estimativa ou informação fornecida pelo usuário.
