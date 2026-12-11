@@ -97,6 +97,7 @@ export function investigateMechanicalKnowledge(
 
   const limitations = [
     "A base recebida é a única fonte analisada; esta função não realiza buscas externas.",
+    "O nível de evidência deriva do tipo de fonte cadastrado; a autenticidade, a autoridade do publicador e o conteúdo original precisam ser verificados na curadoria e não são validados por esta função.",
     "Correspondência por marca, modelo, ano, geração e motor não comprova que este veículo individual tenha o problema.",
     "A ausência de registros correspondentes não significa ausência de defeitos, recalls ou histórico de reparos.",
     "Relatos de proprietários e fóruns permanecem relatos; não são convertidos em defeitos confirmados.",
