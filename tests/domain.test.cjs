@@ -144,7 +144,7 @@ test("rejects missing or non-finite required ownership values", () => {
 });
 
 
-const { parseBrazilianNumber } = require("../.test-build/domain/numbers/parse-brazilian-number.js");
+const { parseBrazilianNumber, parseBrazilianMoney } = require("../.test-build/domain/numbers/parse-brazilian-number.js");
 
 test("parses Brazilian thousands and decimal separators safely", () => {
   assert.equal(parseBrazilianNumber("12.000"), 12000);
@@ -154,6 +154,18 @@ test("parses Brazilian thousands and decimal separators safely", () => {
   assert.equal(parseBrazilianNumber("R$ 2.450,90"), 2450.9);
   assert.equal(parseBrazilianNumber("1.234"), 1234);
   assert.equal(parseBrazilianNumber("1.234.567"), 1234567);
+});
+
+test("keeps general numeric precision separate from monetary cent precision", () => {
+  assert.equal(parseBrazilianNumber("10,555"), 10.555);
+  assert.equal(parseBrazilianNumber("6.205"), 6.205);
+  assert.equal(parseBrazilianMoney("R$ 10,55"), 10.55);
+  assert.equal(parseBrazilianMoney("6.20"), 6.2);
+  assert.equal(parseBrazilianMoney("1.234"), 1234);
+  assert.equal(parseBrazilianMoney("1.234.567"), 1234567);
+  assert.throws(() => parseBrazilianMoney("10,555"));
+  assert.throws(() => parseBrazilianMoney("6.205"));
+  assert.throws(() => parseBrazilianMoney("1.2345"));
 });
 
 test("rejects malformed Brazilian numeric input", () => {
