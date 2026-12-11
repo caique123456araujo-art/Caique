@@ -53,7 +53,7 @@ As funções de normalização limpam texto e placa. A validação de placa é a
 
 ## Testes e limites atuais
 
-- A suíte atual contém 39 testes automatizados cobrindo normalização, sintaxe de placa, comparação de preço e veículos, custos de propriedade, validação de entradas, parsing numérico brasileiro, contratos mecânicos, alertas de plausibilidade de quilometragem e investigação mecânica na camada de aplicação. Em 10/12/2026, `npm run typecheck` e `npm run test:domain` passaram localmente no Termux: 39 aprovados, 0 falhas.
+- A suíte atual contém 39 testes automatizados cobrindo normalização, sintaxe de placa, comparação de preço e veículos, custos de propriedade, validação de entradas, parsing numérico brasileiro, contratos mecânicos, alertas de plausibilidade de quilometragem e investigação mecânica na camada de aplicação. Em 10/12/2026, `npm run typecheck` passou e `node --test tests/domain.test.cjs` confirmou 39 testes aprovados, 0 falhas, localmente no Termux.
 - Não existe provedor real de FIPE ou histórico veicular conectado.
 - Não existe consulta automática de placa.
 - Não existe persistência, autenticação ou pagamento.
