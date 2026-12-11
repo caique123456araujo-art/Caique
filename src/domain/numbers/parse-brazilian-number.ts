@@ -82,7 +82,10 @@ export function parseBrazilianNumber(value: string): number {
   }
 
   // Keep the general numeric parser within JavaScript's safe integer magnitude.
-  if (!Number.isSafeInteger(Math.trunc(parsed))) {
+  if (
+    !Number.isSafeInteger(Math.trunc(parsed)) ||
+    (normalized.includes(".") && Math.abs(parsed) >= Number.MAX_SAFE_INTEGER)
+  ) {
     throw new Error("O valor informado excede a precisão numérica segura.");
   }
 
