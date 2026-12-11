@@ -13,7 +13,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { evaluateVehicle, type VehicleEvaluation } from "../src/application/evaluate-vehicle";
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
 import type { EvidenceStatus } from "../src/domain/vehicle/types";
-import { parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
+import { parseBrazilianMoney, parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
 
 const C = {
   bg: "#080D16",
@@ -164,15 +164,15 @@ export default function EvaluateScreen() {
         ownershipCosts = {
           annualDistanceKm: parseBrazilianNumber(annualDistanceKm),
           fuelConsumptionKmPerLiter: parseBrazilianNumber(fuelConsumption),
-          fuelPricePerLiter: parseBrazilianNumber(fuelPrice),
-          monthlyInsurance: parseBrazilianNumber(monthlyInsurance),
-          annualIpva: parseBrazilianNumber(annualIpva),
-          annualMaintenance: parseBrazilianNumber(annualMaintenance),
-          ...(monthlyFinancing.trim() ? { monthlyFinancing: parseBrazilianNumber(monthlyFinancing) } : {}),
-          ...(monthlyParking.trim() ? { monthlyParking: parseBrazilianNumber(monthlyParking) } : {}),
-          ...(monthlyTolls.trim() ? { monthlyTolls: parseBrazilianNumber(monthlyTolls) } : {}),
-          ...(annualLicensing.trim() ? { annualLicensing: parseBrazilianNumber(annualLicensing) } : {}),
-          ...(annualDepreciation.trim() ? { annualDepreciation: parseBrazilianNumber(annualDepreciation) } : {}),
+          fuelPricePerLiter: parseBrazilianMoney(fuelPrice),
+          monthlyInsurance: parseBrazilianMoney(monthlyInsurance),
+          annualIpva: parseBrazilianMoney(annualIpva),
+          annualMaintenance: parseBrazilianMoney(annualMaintenance),
+          ...(monthlyFinancing.trim() ? { monthlyFinancing: parseBrazilianMoney(monthlyFinancing) } : {}),
+          ...(monthlyParking.trim() ? { monthlyParking: parseBrazilianMoney(monthlyParking) } : {}),
+          ...(monthlyTolls.trim() ? { monthlyTolls: parseBrazilianMoney(monthlyTolls) } : {}),
+          ...(annualLicensing.trim() ? { annualLicensing: parseBrazilianMoney(annualLicensing) } : {}),
+          ...(annualDepreciation.trim() ? { annualDepreciation: parseBrazilianMoney(annualDepreciation) } : {}),
         };
       }
 
@@ -183,8 +183,8 @@ export default function EvaluateScreen() {
           model,
           modelYear: parseBrazilianNumber(modelYear),
         },
-        ...(askingPrice.trim() ? { askingPrice: parseBrazilianNumber(askingPrice) } : {}),
-        ...(referencePrice.trim() ? { referencePrice: parseBrazilianNumber(referencePrice) } : {}),
+        ...(askingPrice.trim() ? { askingPrice: parseBrazilianMoney(askingPrice) } : {}),
+        ...(referencePrice.trim() ? { referencePrice: parseBrazilianMoney(referencePrice) } : {}),
         ...(ownershipCosts ? { ownershipCosts } : {}),
       });
       setResult(evaluation);
