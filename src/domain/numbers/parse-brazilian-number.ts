@@ -137,7 +137,7 @@ export function parseBrazilianMoney(value: string): number {
  * one- or two-digit decimal suffix; commas are always the decimal separator.
  */
 export function formatBrazilianInput(value: string, allowDecimal = true): string {
-  const cleaned = value.replace(/[^\\d,.-]/g, "");
+  const cleaned = value.replace(/[^\d,.-]/g, "");
   const negative = cleaned.startsWith("-");
   const unsigned = cleaned.replace(/-/g, "");
 
@@ -146,32 +146,32 @@ export function formatBrazilianInput(value: string, allowDecimal = true): string
   let hasDecimal = false;
 
   if (!allowDecimal) {
-    integerDigits = unsigned.replace(/\\D/g, "");
+    integerDigits = unsigned.replace(/\D/g, "");
   } else {
     const commaIndex = unsigned.lastIndexOf(",");
-    const dotCount = (unsigned.match(/\\./g) ?? []).length;
+    const dotCount = (unsigned.match(/\./g) ?? []).length;
 
     if (commaIndex >= 0) {
-      integerDigits = unsigned.slice(0, commaIndex).replace(/\\D/g, "");
-      decimalDigits = unsigned.slice(commaIndex + 1).replace(/\\D/g, "");
+      integerDigits = unsigned.slice(0, commaIndex).replace(/\D/g, "");
+      decimalDigits = unsigned.slice(commaIndex + 1).replace(/\D/g, "");
       hasDecimal = true;
     } else if (dotCount === 1) {
       const [before, after] = unsigned.split(".");
       if (after.length <= 2) {
-        integerDigits = before.replace(/\\D/g, "");
-        decimalDigits = after.replace(/\\D/g, "");
+        integerDigits = before.replace(/\D/g, "");
+        decimalDigits = after.replace(/\D/g, "");
         hasDecimal = true;
       } else {
-        integerDigits = unsigned.replace(/\\D/g, "");
+        integerDigits = unsigned.replace(/\D/g, "");
       }
     } else {
-      integerDigits = unsigned.replace(/\\D/g, "");
+      integerDigits = unsigned.replace(/\D/g, "");
     }
   }
 
   if (!integerDigits && hasDecimal) integerDigits = "0";
   if (!integerDigits && !hasDecimal) return negative ? "-" : "";
 
-  const groupedInteger = integerDigits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ".");
+  const groupedInteger = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${negative ? "-" : ""}${groupedInteger}${hasDecimal ? `,${decimalDigits}` : ""}`;
 }
