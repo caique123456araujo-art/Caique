@@ -158,13 +158,14 @@ test("parses Brazilian thousands and decimal separators safely", () => {
 
 test("keeps general numeric precision separate from monetary cent precision", () => {
   assert.equal(parseBrazilianNumber("10,555"), 10.555);
-  assert.equal(parseBrazilianNumber("6.205"), 6.205);
+  assert.equal(parseBrazilianNumber("6,205"), 6.205);
   assert.equal(parseBrazilianMoney("R$ 10,55"), 10.55);
   assert.equal(parseBrazilianMoney("6.20"), 6.2);
   assert.equal(parseBrazilianMoney("1.234"), 1234);
+  assert.equal(parseBrazilianMoney("6.205"), 6205);
   assert.equal(parseBrazilianMoney("1.234.567"), 1234567);
   assert.throws(() => parseBrazilianMoney("10,555"));
-  assert.throws(() => parseBrazilianMoney("6.205"));
+  assert.throws(() => parseBrazilianMoney("6,205"));
   assert.throws(() => parseBrazilianMoney("1.2345"));
 });
 
