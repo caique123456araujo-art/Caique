@@ -81,10 +81,17 @@ export function parseBrazilianNumber(value: string): number {
     throw new Error("O valor informado está fora do limite permitido.");
   }
 
+  // Reject values whose non-zero fractional part disappears during Number conversion.
+  const decimalPart = normalized.split(".")[1];
+  const fractionalPartWasLost = decimalPart !== undefined &&
+    /[1-9]/.test(decimalPart) &&
+    Number.isInteger(parsed);
+
   // Keep the general numeric parser within JavaScript's safe integer magnitude.
   if (
     !Number.isSafeInteger(Math.trunc(parsed)) ||
-    (normalized.includes(".") && Math.abs(parsed) >= Number.MAX_SAFE_INTEGER)
+    (normalized.includes(".") && Math.abs(parsed) >= Number.MAX_SAFE_INTEGER) ||
+    fractionalPartWasLost
   ) {
     throw new Error("O valor informado excede a precisão numérica segura.");
   }
