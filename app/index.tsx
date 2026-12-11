@@ -49,14 +49,27 @@ function SectionTitle({ eyebrow, title, action }: { eyebrow: string; title: stri
 export default function HomeScreen() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [searchMode, setSearchMode] = useState<"plate" | "vehicle">("plate");
   const [notice, setNotice] = useState("");
   const normalized = useMemo(() => query.trim().toUpperCase(), [query]);
 
   function startSearch() {
     if (!normalized) {
-      setNotice("Digite uma marca ou modelo para começar.");
+      setNotice(searchMode === "plate" ? "Digite a placa do veículo para começar." : "Digite uma marca ou modelo para começar.");
       return;
     }
+
+    if (searchMode === "plate") {
+      const plate = normalized.replace(/[^A-Z0-9]/g, "");
+      const isValidPlate = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(plate);
+      if (!isValidPlate) {
+        setNotice("Placa inválida. Use o formato ABC1234 ou ABC1D23.");
+        return;
+      }
+      router.push({ pathname: "/evaluate", params: { plate } });
+      return;
+    }
+
     router.push({ pathname: "/evaluate", params: { query: normalized } });
   }
 
@@ -86,19 +99,28 @@ export default function HomeScreen() {
             <TextInput
               value={query}
               onChangeText={(value) => { setQuery(value); setNotice(""); }}
-              placeholder="Digite a marca ou modelo do veículo"
+              placeholder={searchMode === "plate" ? "Digite a placa (ABC1D23)" : "Digite a marca ou modelo do veículo"}
               placeholderTextColor="#71839A"
               autoCapitalize="characters"
               returnKeyType="search"
               onSubmitEditing={startSearch}
               style={styles.searchInput}
-              accessibilityLabel="Marca ou modelo do veículo"
+              accessibilityLabel={searchMode === "plate" ? "Placa do veículo" : "Marca ou modelo do veículo"}
             />
             <Pressable onPress={startSearch} style={styles.searchButton} accessibilityRole="button">
               <Ionicons name="arrow-forward" size={20} color={C.bg} />
             </Pressable>
           </View>
-          {notice ? <Text style={styles.notice}>{notice}</Text> : <Text style={styles.helper}>Comece pela marca ou modelo. Sem consulta paga nesta versão.</Text>}
+          {notice ? <Text style={styles.notice}>{notice}</Text> : <Text style={styles.helper}>{searchMode === "plate" ? "Busca inicial pela placa. A consulta oficial depende de fonte autorizada." : "Busca manual por marca ou modelo."}</Text>}
+          <Pressable
+            onPress={() => { setSearchMode(searchMode === "plate" ? "vehicle" : "plate"); setQuery(""); setNotice(""); }}
+            accessibilityRole="button"
+            style={styles.searchModeToggle}
+          >
+            <Text style={styles.searchModeToggleText}>
+              {searchMode === "plate" ? "Prefere buscar por marca ou modelo?" : "Voltar para busca pela placa"}
+            </Text>
+          </Pressable>
           <View style={styles.heroFoot}>
             <View style={styles.heroStat}><Ionicons name="shield-checkmark-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Fontes identificadas</Text></View>
             <View style={styles.heroStat}><Ionicons name="sparkles-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Análise inteligente</Text></View>
@@ -108,7 +130,7 @@ export default function HomeScreen() {
         <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" action="VER MÓDULOS" />
         <View style={styles.grid}>
           {modules.map((item, index) => (
-            <Pressable key={item.title} onPress={() => index === 1 || index === 4 ? router.push("/evaluate") : index === 6 ? router.push("/compare") : setNotice(index === 0 ? "A investigação por placa depende de uma fonte autorizada. Nenhuma consulta é realizada nesta versão." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
+            <Pressable key={item.title} onPress={() => index === 1 || index === 4 ? router.push("/evaluate") : index === 6 ? router.push("/compare") : setNotice(index === 0 ? "Informe a placa na busca principal. A consulta oficial depende de uma fonte autorizada." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
               <View style={styles.moduleTop}>
                 <View style={styles.moduleIcon}><Ionicons name={item.icon} size={21} color={C.accent} /></View>
                 <Ionicons name="arrow-forward" size={16} color={C.muted} />
@@ -159,6 +181,8 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: "#14202B", fontSize: 13, minWidth: 0, ...(Platform.OS === "web" ? { outlineStyle: "none" as any } : {}) },
   searchButton: { width: 44, height: 44, borderRadius: 11, backgroundColor: C.accent, alignItems: "center", justifyContent: "center" },
   helper: { color: C.muted, fontSize: 10, marginTop: 10 },
+  searchModeToggle: { alignSelf: "flex-start", paddingVertical: 9 },
+  searchModeToggleText: { color: C.blue, fontSize: 11, fontWeight: "700" },
   notice: { color: C.accent, fontSize: 11, lineHeight: 17, marginTop: 10 },
   heroFoot: { flexDirection: "row", flexWrap: "wrap", gap: 18, marginTop: 24 },
   heroStat: { flexDirection: "row", alignItems: "center", gap: 7 },
