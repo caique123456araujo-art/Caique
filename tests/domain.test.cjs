@@ -144,7 +144,7 @@ test("rejects missing or non-finite required ownership values", () => {
 });
 
 
-const { parseBrazilianNumber, parseBrazilianMoney } = require("../.test-build/domain/numbers/parse-brazilian-number.js");
+const { parseBrazilianNumber, parseBrazilianMoney, formatBrazilianInput } = require("../.test-build/domain/numbers/parse-brazilian-number.js");
 
 test("parses Brazilian thousands and decimal separators safely", () => {
   assert.equal(parseBrazilianNumber("12.000"), 12000);
@@ -597,4 +597,15 @@ test("rejects malformed runtime input before reading vehicle or finding fields",
     vehicle: { make: "Honda", model: "Civic", modelYear: 2019 },
     findings: [null],
   }), /registro mecânico inválido/);
+});
+
+
+test("formats live numeric input with Brazilian thousands and decimal separators", () => {
+  assert.equal(formatBrazilianInput("100000"), "100.000");
+  assert.equal(formatBrazilianInput("98000"), "98.000");
+  assert.equal(formatBrazilianInput("100000,50"), "100.000,50");
+  assert.equal(formatBrazilianInput("6.20"), "6,20");
+  assert.equal(formatBrazilianInput("12000", false), "12.000");
+  assert.equal(formatBrazilianInput("10,555"), "10,555");
+  assert.equal(formatBrazilianInput(""), "");
 });
