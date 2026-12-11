@@ -10,7 +10,7 @@ A arquitetura começa como um monólito modular no cliente. Backend, autenticaç
 
 - `app/`: rotas e telas Expo Router para início, avaliação e comparação.
 - `src/domain/`: tipos, normalização, validações e cálculos puros, sem dependência de React Native.
-- `src/application/`: casos de uso que coordenam o domínio; atualmente inclui `evaluateVehicle`.
+- `src/application/`: casos de uso que coordenam o domínio; inclui `evaluateVehicle` e `investigateMechanicalKnowledge`.
 - `tests/`: testes automatizados de domínio e aplicação executados com Node.js.
 - `docs/`: escopo, decisões, contratos e baseline de segurança.
 - Backend, autenticação, persistência e integrações externas: ainda não implementados.
@@ -47,8 +47,10 @@ Os controles mínimos de proveniência, privacidade, validação, integridade, a
 - `app/compare.tsx` oferece comparação manual entre dois veículos, sem vencedor geral automático.
 - O caso de uso `evaluateVehicle` combina somente dados informados pelo usuário e deixa explícito que consultas externas não ocorreram.
 - O domínio contém normalização sintática de placa, análise de preço, comparação, cálculo de custo de propriedade, parsing numérico brasileiro e contratos de inteligência mecânica.
-- A suíte possui 33 testes definidos. A execução local anterior aprovou 27/27; seis testes adicionais foram incluídos nesta revisão e aguardam execução no Termux.
-- O typecheck completo do aplicativo Expo e o runtime das telas ainda não foram verificados.
+- `investigateMechanicalKnowledge` organiza achados mecânicos previamente cadastrados, valida a entrada em runtime, separa registros compatíveis e não compatíveis e preserva os limites da evidência. Não realiza consultas externas nem diagnóstico individual.
+- A suíte contém 40 testes automatizados. A execução local na branch de integração aprovou 40/40; a repetição na `main` está em andamento.
+- `npm run typecheck` foi executado e aprovado no Termux após sincronizar a `main` com o commit de integração.
+- A prévia web já foi iniciada com Expo, mas a homologação completa em navegador e dispositivos ainda está pendente.
 - Não há backend, autenticação, persistência, fornecedor externo ou pagamento conectado.
 - A demonstração independente em `spck-demo/` é apenas uma prévia offline; não é a aplicação Expo nem executa consultas reais.
 
@@ -61,8 +63,8 @@ Os controles mínimos de proveniência, privacidade, validação, integridade, a
 
 ## Próximas etapas
 
-1. Executar os 33 testes de domínio após esta revisão.
-2. Executar o typecheck completo do aplicativo Expo.
-3. Validar o runtime no navegador e Android; depois iOS.
-4. Corrigir usabilidade e acessibilidade com base em testes reais.
+1. Confirmar a execução dos 40 testes de domínio na `main`.
+2. Revisar os contratos e os limites da inteligência mecânica.
+3. Validar o runtime e a usabilidade no navegador e Android; depois iOS.
+4. Planejar curadoria de dados mecânicos com fontes legítimas e revisão humana.
 5. Avaliar backend e fontes externas somente após validar o MVP, direitos de uso e custo unitário.
