@@ -1,15 +1,34 @@
 export function parseBrazilianNumber(value: string): number {
-  const cleaned = value.trim().replace(/R\$/gi, "").replace(/\s/g, "");
+  let cleaned = value.trim();
   if (!cleaned) {
     throw new Error("Informe um valor numérico.");
   }
 
-  const negative = cleaned.startsWith("-");
-  const unsigned = negative ? cleaned.slice(1) : cleaned;
-  if (!unsigned) {
-    throw new Error("Número inválido. Confira os separadores.");
+  let negative = false;
+  if (cleaned.startsWith("-")) {
+    negative = true;
+    cleaned = cleaned.slice(1);
   }
 
+  if (/^R\$/i.test(cleaned)) {
+    cleaned = cleaned.slice(2).trimStart();
+  } else if (/R\$/i.test(cleaned)) {
+    throw new Error("Número inválido. O símbolo R$ deve aparecer somente no início.");
+  }
+
+  if (cleaned.startsWith("-")) {
+    if (negative) {
+      throw new Error("Número inválido. Confira o sinal.");
+    }
+    negative = true;
+    cleaned = cleaned.slice(1);
+  }
+
+  if (!cleaned || /\s/.test(cleaned)) {
+    throw new Error("Número inválido. Não use espaços entre os dígitos.");
+  }
+
+  const unsigned = cleaned;
   const commaCount = (unsigned.match(/,/g) ?? []).length;
   if (commaCount > 1) {
     throw new Error("Número inválido. Confira os separadores.");
