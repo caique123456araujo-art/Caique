@@ -13,7 +13,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { evaluateVehicle, type VehicleEvaluation } from "../src/application/evaluate-vehicle";
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
 import type { EvidenceStatus } from "../src/domain/vehicle/types";
-import { parseBrazilianMoney, parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
+import { formatBrazilianInput, parseBrazilianMoney, parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
 
 const C = {
   bg: "#080D16",
@@ -51,6 +51,7 @@ function Field({
   placeholder,
   keyboardType = "default",
   hint,
+  format,
 }: {
   label: string;
   value: string;
@@ -58,13 +59,14 @@ function Field({
   placeholder: string;
   keyboardType?: KeyboardTypeOptions;
   hint?: string;
+  format?: "integer" | "decimal";
 }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={(nextValue) => onChangeText(format ? formatBrazilianInput(nextValue, format === "decimal") : nextValue)}
         placeholder={placeholder}
         placeholderTextColor="#71839A"
         keyboardType={keyboardType}
@@ -224,8 +226,8 @@ export default function EvaluateScreen() {
           title="2. Comparação de preço"
           description="Informe os dois valores. O preço de referência deve ser obtido por você; ainda não consultamos a FIPE."
         >
-          <Field label="Preço anunciado (R$)" value={askingPrice} onChangeText={setAskingPrice} placeholder="Ex.: 98.000" keyboardType="decimal-pad" />
-          <Field label="Preço de referência (R$)" value={referencePrice} onChangeText={setReferencePrice} placeholder="Ex.: 100.000" keyboardType="decimal-pad" />
+          <Field label="Preço anunciado (R$)" value={askingPrice} onChangeText={setAskingPrice} placeholder="Ex.: 98.000" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Preço de referência (R$)" value={referencePrice} onChangeText={setReferencePrice} placeholder="Ex.: 100.000" keyboardType="decimal-pad" format="decimal" />
         </Section>
 
         <Section
@@ -238,18 +240,19 @@ export default function EvaluateScreen() {
             onChangeText={setAnnualDistanceKm}
             placeholder="Ex.: 12.000"
             keyboardType="decimal-pad"
+            format="integer"
             hint="Informe o total anual em quilômetros. Ex.: 12.000 significa doze mil km por ano; não digite apenas 12."
           />
-          <Field label="Consumo médio (km/l)" value={fuelConsumption} onChangeText={setFuelConsumption} placeholder="Ex.: 10,5" keyboardType="decimal-pad" />
-          <Field label="Preço do combustível por litro (R$)" value={fuelPrice} onChangeText={setFuelPrice} placeholder="Ex.: 6,20" keyboardType="decimal-pad" />
-          <Field label="Seguro mensal (R$)" value={monthlyInsurance} onChangeText={setMonthlyInsurance} placeholder="Ex.: 250" keyboardType="decimal-pad" />
-          <Field label="IPVA anual (R$)" value={annualIpva} onChangeText={setAnnualIpva} placeholder="Ex.: 2.400" keyboardType="decimal-pad" />
-          <Field label="Manutenção anual estimada (R$)" value={annualMaintenance} onChangeText={setAnnualMaintenance} placeholder="Ex.: 3.000" keyboardType="decimal-pad" />
-          <Field label="Parcela mensal do financiamento (R$)" value={monthlyFinancing} onChangeText={setMonthlyFinancing} placeholder="Opcional" keyboardType="decimal-pad" />
-          <Field label="Estacionamento mensal (R$)" value={monthlyParking} onChangeText={setMonthlyParking} placeholder="Opcional" keyboardType="decimal-pad" />
-          <Field label="Pedágios mensais (R$)" value={monthlyTolls} onChangeText={setMonthlyTolls} placeholder="Opcional" keyboardType="decimal-pad" />
-          <Field label="Licenciamento e taxas anuais (R$)" value={annualLicensing} onChangeText={setAnnualLicensing} placeholder="Opcional" keyboardType="decimal-pad" />
-          <Field label="Depreciação anual estimada (R$)" value={annualDepreciation} onChangeText={setAnnualDepreciation} placeholder="Opcional" keyboardType="decimal-pad" hint="Estimativa informada por você; não é previsão garantida de revenda." />
+          <Field label="Consumo médio (km/l)" value={fuelConsumption} onChangeText={setFuelConsumption} placeholder="Ex.: 10,5" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Preço do combustível por litro (R$)" value={fuelPrice} onChangeText={setFuelPrice} placeholder="Ex.: 6,20" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Seguro mensal (R$)" value={monthlyInsurance} onChangeText={setMonthlyInsurance} placeholder="Ex.: 250" keyboardType="decimal-pad" format="decimal" />
+          <Field label="IPVA anual (R$)" value={annualIpva} onChangeText={setAnnualIpva} placeholder="Ex.: 2.400" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Manutenção anual estimada (R$)" value={annualMaintenance} onChangeText={setAnnualMaintenance} placeholder="Ex.: 3.000" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Parcela mensal do financiamento (R$)" value={monthlyFinancing} onChangeText={setMonthlyFinancing} placeholder="Opcional" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Estacionamento mensal (R$)" value={monthlyParking} onChangeText={setMonthlyParking} placeholder="Opcional" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Pedágios mensais (R$)" value={monthlyTolls} onChangeText={setMonthlyTolls} placeholder="Opcional" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Licenciamento e taxas anuais (R$)" value={annualLicensing} onChangeText={setAnnualLicensing} placeholder="Opcional" keyboardType="decimal-pad" format="decimal" />
+          <Field label="Depreciação anual estimada (R$)" value={annualDepreciation} onChangeText={setAnnualDepreciation} placeholder="Opcional" keyboardType="decimal-pad" format="decimal" hint="Estimativa informada por você; não é previsão garantida de revenda." />
         </Section>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
