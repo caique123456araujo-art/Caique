@@ -81,13 +81,42 @@ export function parseBrazilianNumber(value: string): number {
     throw new Error("O valor informado está fora do limite permitido.");
   }
 
-  // Keep both the integer magnitude and cent-level representation within safe integer range.
-  if (
-    !Number.isSafeInteger(Math.trunc(parsed)) ||
-    !Number.isSafeInteger(Math.round(Math.abs(parsed) * 100))
-  ) {
-    throw new Error("O valor informado excede a precisão numérica segura para cálculos financeiros.");
+  // Keep the general numeric parser within JavaScript's safe integer magnitude.
+  if (!Number.isSafeInteger(Math.trunc(parsed))) {
+    throw new Error("O valor informado excede a precisão numérica segura.");
   }
 
+  return parsed;
+}
+
+/**
+ * Parses a monetary amount using Brazilian separators and validates cent precision.
+ * Use parseBrazilianNumber for non-monetary quantities such as years, distance and consumption.
+ */
+export function parseBrazilianMoney(value: string): number {
+  const parsed = parseBrazilianNumber(value);
+  let numericPart = value.trim().replace(/^-/, "");
+  numericPart = numericPart.replace(/^R\$/i, "").trimStart();
+
+  let decimalDigits = 0;
+  if (numericPart.includes(",")) {
+    decimalDigits = numericPart.split(",")[1]?.length ?? 0;
+  } else {
+    const dotCount = (numericPart.match(/\./g) ?? []).length;
+    if (dotCount === 1) {
+      const [integerPart, fractionPart] = numericPart.split(".");
+      // A three-digit suffix after a valid leading group is thousands notation, not decimals.
+      if (fractionPart.length !== 3 || !/^[1-9]\d{0,2}$/.test(integerPart)) {
+        decimalDigits = fractionPart.length;
+      }
+    }
+  }
+
+  if (decimalDigits > 2) {
+    throw new Error("Valor monetário inválido. Use no máximo duas casas decimais.");
+  }
+  if (!Number.isSafeInteger(Math.round(Math.abs(parsed) * 100))) {
+    throw new Error("O valor monetário excede a precisão segura em centavos.");
+  }
   return parsed;
 }
