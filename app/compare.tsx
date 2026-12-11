@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { compareVehicles, type ComparisonMetric, type VehicleComparisonCandidate } from "../src/domain/valuation/vehicle-comparison";
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
-import { parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
+import { parseBrazilianMoney, parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
 
 const C = { bg:"#080D16", panel:"#101927", panel2:"#142235", line:"#23344A", text:"#F4F7FB", muted:"#8FA1B7", accent:"#B8F36B", warning:"#F6C66A" };
 type VehicleFormData = {
@@ -70,15 +70,16 @@ function buildCosts(data:VehicleFormData,label:string):OwnershipCostInput|undefi
   const missing=keys.filter(key=>!data[key].trim());
   if(missing.length)throw new Error(`Veículo ${label}: para calcular o custo, preencha: ${missing.map(key=>labels[key]).join(", ")}.`);
   const parsed=(key:string)=>parseBrazilianNumber(data[key as keyof VehicleFormData]);
+  const parsedMoney=(key:string)=>parseBrazilianMoney(data[key as keyof VehicleFormData]);
   return {
     annualDistanceKm:parsed("annualKm"),fuelConsumptionKmPerLiter:parsed("consumption"),
-    fuelPricePerLiter:parsed("fuelPrice"),monthlyInsurance:parsed("insurance"),
-    annualIpva:parsed("ipva"),annualMaintenance:parsed("maintenance"),
-    ...(data.financing.trim()?{monthlyFinancing:parsed("financing")}:{ }),
-    ...(data.parking.trim()?{monthlyParking:parsed("parking")}:{ }),
-    ...(data.tolls.trim()?{monthlyTolls:parsed("tolls")}:{ }),
-    ...(data.licensing.trim()?{annualLicensing:parsed("licensing")}:{ }),
-    ...(data.depreciation.trim()?{annualDepreciation:parsed("depreciation")}:{ }),
+    fuelPricePerLiter:parsedMoney("fuelPrice"),monthlyInsurance:parsedMoney("insurance"),
+    annualIpva:parsedMoney("ipva"),annualMaintenance:parsedMoney("maintenance"),
+    ...(data.financing.trim()?{monthlyFinancing:parsedMoney("financing")}:{ }),
+    ...(data.parking.trim()?{monthlyParking:parsedMoney("parking")}:{ }),
+    ...(data.tolls.trim()?{monthlyTolls:parsedMoney("tolls")}:{ }),
+    ...(data.licensing.trim()?{annualLicensing:parsedMoney("licensing")}:{ }),
+    ...(data.depreciation.trim()?{annualDepreciation:parsedMoney("depreciation")}:{ }),
   };
 }
 function buildCandidate(id:string,data:VehicleFormData):VehicleComparisonCandidate {
@@ -86,7 +87,7 @@ function buildCandidate(id:string,data:VehicleFormData):VehicleComparisonCandida
   const ownershipCosts=buildCosts(data,id);
   return {
     id,vehicle:{make:data.make.trim(),model:data.model.trim(),modelYear:parseBrazilianNumber(data.year)},
-    ...(data.price.trim()?{askingPrice:parseBrazilianNumber(data.price),referencePrice:parseBrazilianNumber(data.reference)}:{}),
+    ...(data.price.trim()?{askingPrice:parseBrazilianMoney(data.price),referencePrice:parseBrazilianMoney(data.reference)}:{}),
     ...(ownershipCosts?{ownershipCosts}:{}),
   };
 }
