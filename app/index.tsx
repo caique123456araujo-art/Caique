@@ -66,11 +66,11 @@ export default function HomeScreen() {
         setNotice("Placa inválida. Use o formato ABC1234 ou ABC1D23.");
         return;
       }
-      router.push({ pathname: "/evaluate", params: { plate } });
+      router.push({ pathname: "/investigate", params: { plate } });
       return;
     }
 
-    router.push({ pathname: "/evaluate", params: { query: normalized } });
+    router.push({ pathname: "/investigate", params: { query: normalized } });
   }
 
   return (
@@ -84,7 +84,7 @@ export default function HomeScreen() {
               <Text style={styles.brandSub}>INVESTIGAÇÃO VEICULAR PARA DECIDIR MELHOR</Text>
             </View>
           </View>
-          <Pressable style={styles.avatar} accessibilityRole="button" accessibilityLabel="Perfil">
+          <Pressable onPress={() => router.push("/profile")} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Perfil">
             <Ionicons name="person-outline" size={18} color={C.text} />
           </Pressable>
         </View>
@@ -130,7 +130,7 @@ export default function HomeScreen() {
         <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" action="VER MÓDULOS" />
         <View style={styles.grid}>
           {modules.map((item, index) => (
-            <Pressable key={item.title} onPress={() => index === 1 || index === 4 ? router.push("/evaluate") : index === 6 ? router.push("/compare") : setNotice(index === 0 ? "Informe a placa na busca principal. A consulta oficial depende de uma fonte autorizada." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
+            <Pressable key={item.title} onPress={() => { if (index === 0) router.push("/investigate"); else if (index === 1 || index === 4) router.push("/evaluate"); else if (index === 5) router.push("/garage"); else if (index === 6) router.push("/compare"); else setNotice(item.title + " ainda não está disponível nesta versão."); }} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
               <View style={styles.moduleTop}>
                 <View style={styles.moduleIcon}><Ionicons name={item.icon} size={21} color={C.accent} /></View>
                 <Ionicons name="arrow-forward" size={16} color={C.muted} />
