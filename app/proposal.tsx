@@ -14,6 +14,7 @@ import {
 
 import {
   addDaysToDateString,
+  appendLeadHistory,
   buildWhatsAppLink,
   toLocalDateString,
   type Lead,
@@ -196,14 +197,18 @@ export default function ProposalScreen() {
     const summary = `Proposta ${proposal.input.vehicleLabel}: ${money(proposal.input.price)}, ${proposal.input.installments}x de ${money(proposal.calculation.monthlyPayment)}.`;
     const updatedLeads = leads.map((item) =>
       item.id === lead.id
-        ? {
-            ...item,
-            stage: 'proposal' as const,
-            nextAction: 'Acompanhar proposta enviada',
-            nextFollowUpDate: addDaysToDateString(today, 2),
-            notes: [item.notes, summary].filter(Boolean).join('\n'),
-            updatedAt: new Date().toISOString(),
-          }
+        ? appendLeadHistory(
+            {
+              ...item,
+              stage: 'proposal' as const,
+              nextAction: 'Acompanhar proposta enviada',
+              nextFollowUpDate: addDaysToDateString(today, 2),
+              notificationId: undefined,
+              notes: [item.notes, summary].filter(Boolean).join('\n'),
+            },
+            'proposal',
+            summary,
+          )
         : item,
     );
     setLeads(updatedLeads);

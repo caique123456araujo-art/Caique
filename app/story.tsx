@@ -90,8 +90,13 @@ export default function StoryScreen() {
           };
           setVehicles(stock.vehicles ?? []);
           if (stock.contactPhone) setContactPhone(stock.contactPhone);
-          if (!params.vehicleId && stock.vehicles?.[0]) {
-            setSelectedId(stock.vehicles[0].id);
+          const initialVehicle =
+            stock.vehicles?.find((item) => item.id === params.vehicleId) ?? stock.vehicles?.[0];
+          if (initialVehicle) {
+            setSelectedId(initialVehicle.id);
+            if (initialVehicle.photoUris?.length) {
+              setPhotos(initialVehicle.photoUris.slice(0, 3));
+            }
           }
         }
         if (storyRaw) {
@@ -209,7 +214,7 @@ export default function StoryScreen() {
               <Pressable
                 key={item.id}
                 style={[styles.chip, vehicle?.id === item.id && styles.chipActive]}
-                onPress={() => setSelectedId(item.id)}
+                onPress={() => { setSelectedId(item.id); setPhotos(item.photoUris?.slice(0, 3) ?? []); }}
               >
                 <Text style={[styles.chipText, vehicle?.id === item.id && styles.chipTextActive]}>
                   {item.make} {item.model} {item.modelYear}

@@ -33,17 +33,13 @@ const C = {
 };
 
 const modules = [
-  { icon: "car-outline" as const, title: "Estoque e repasse", desc: "Veículos, faixas de preço e negociação", tag: "OPERAÇÃO" },
-  { icon: "people-outline" as const, title: "Leads e follow-up", desc: "Quem chamar hoje, sem esfriar negociação", tag: "CRM" },
-  { icon: "albums-outline" as const, title: "Catálogo", desc: "Vários carros em uma mensagem", tag: "DIVULGAÇÃO" },
-  { icon: "document-text-outline" as const, title: "Proposta", desc: "Entrada, troca e parcelas", tag: "VENDA" },
-  { icon: "search-outline" as const, title: "Investigar veículo", desc: "Procedência e histórico", tag: "CONSULTA" },
-  { icon: "pricetag-outline" as const, title: "Preço inteligente", desc: "FIPE e mercado", tag: "AVALIAÇÃO" },
-  { icon: "analytics-outline" as const, title: "Radar de ofertas", desc: "Encontre oportunidades", tag: "MERCADO" },
-  { icon: "construct-outline" as const, title: "Saúde mecânica", desc: "Problemas e manutenção", tag: "CUIDADOS" },
-  { icon: "calculator-outline" as const, title: "Custo de propriedade", desc: "Quanto o carro realmente custa", tag: "FINANCEIRO" },
-  { icon: "car-sport-outline" as const, title: "Minha garagem", desc: "Acompanhe seus veículos", tag: "GARAGEM" },
-  { icon: "git-compare-outline" as const, title: "Comparar veículos", desc: "Veja onde cada opção ganha ou perde", tag: "DECISÃO" },
+  { icon: "car-outline" as const, title: "Estoque e repasse", desc: "Veículos, fotos, custos e negociação", tag: "OPERAÇÃO", route: "/stock" as const },
+  { icon: "people-outline" as const, title: "Leads e follow-up", desc: "Quem chamar hoje, sem esfriar negociação", tag: "CRM", route: "/leads" as const },
+  { icon: "albums-outline" as const, title: "Catálogo", desc: "Vários carros em uma mensagem", tag: "DIVULGAÇÃO", route: "/catalog" as const },
+  { icon: "document-text-outline" as const, title: "Proposta", desc: "Entrada, troca e parcelas", tag: "VENDA", route: "/proposal" as const },
+  { icon: "pricetag-outline" as const, title: "Avaliar veículo", desc: "Preço e custo com dados informados", tag: "AVALIAÇÃO", route: "/evaluate" as const },
+  { icon: "git-compare-outline" as const, title: "Comparar veículos", desc: "Veja onde cada opção ganha ou perde", tag: "DECISÃO", route: "/compare" as const },
+  { icon: "shield-checkmark-outline" as const, title: "Backup único", desc: "Estoque, leads e configurações em um arquivo", tag: "SEGURANÇA", route: "/backup" as const },
 ];
 
 function money(value: number) {
@@ -117,7 +113,7 @@ export default function HomeScreen() {
             <View style={styles.brandMark}><Ionicons name="aperture" size={21} color={C.bg} /></View>
             <View>
               <Text style={styles.brandName}>INVESTIGA<Text style={{ color: C.accent }}>CAR</Text></Text>
-              <Text style={styles.brandSub}>INVESTIGAÇÃO VEICULAR PARA DECIDIR MELHOR</Text>
+              <Text style={styles.brandSub}>REPASSE, VENDA E FOLLOW-UP</Text>
             </View>
           </View>
           <Pressable style={styles.avatar} accessibilityRole="button" accessibilityLabel="Perfil">
@@ -127,9 +123,9 @@ export default function HomeScreen() {
 
         <View style={styles.hero}>
           <View style={styles.heroGlow} />
-          <View style={styles.pill}><View style={styles.liveDot} /><Text style={styles.pillText}>CENTRAL DE INVESTIGAÇÃO VEICULAR</Text></View>
-          <Text style={styles.heroTitle}>Antes de comprar,{ "\n" }<Text style={styles.heroAccent}>saiba tudo.</Text></Text>
-          <Text style={styles.heroCopy}>Investigue, avalie e entenda o verdadeiro custo de um veículo. Uma decisão melhor começa com informação.</Text>
+          <View style={styles.pill}><View style={styles.liveDot} /><Text style={styles.pillText}>OPERAÇÃO DE REPASSE E VENDA</Text></View>
+          <Text style={styles.heroTitle}>Sua operação,{ "\n" }<Text style={styles.heroAccent}>sob controle.</Text></Text>
+          <Text style={styles.heroCopy}>Estoque, precificação, leads, catálogo, Story e proposta em um só lugar, com dados salvos no seu aparelho.</Text>
           <View style={styles.searchBox}>
             <Ionicons name="search" size={20} color={C.muted} />
             <TextInput
@@ -209,8 +205,8 @@ export default function HomeScreen() {
 
         <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" action="VER MÓDULOS" />
         <View style={styles.grid}>
-          {modules.map((item, index) => (
-            <Pressable key={item.title} onPress={() => index === 0 ? router.push("/stock") : index === 1 ? router.push("/leads") : index === 2 ? router.push("/catalog") : index === 3 ? router.push("/proposal") : index === 5 || index === 8 ? router.push("/evaluate") : index === 10 ? router.push("/compare") : setNotice(index === 4 ? "A investigação por placa depende de uma fonte autorizada. Nenhuma consulta é realizada nesta versão." : item.title + " está no roteiro de desenvolvimento.")} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
+          {modules.map((item) => (
+            <Pressable key={item.title} onPress={() => router.push(item.route)} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
               <View style={styles.moduleTop}>
                 <View style={styles.moduleIcon}><Ionicons name={item.icon} size={21} color={C.accent} /></View>
                 <Ionicons name="arrow-forward" size={16} color={C.muted} />

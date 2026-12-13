@@ -19,6 +19,13 @@ export interface StockVehicle {
   fuel?: string;
   transmission?: string;
   notes?: string;
+  photoUris?: string[];
+  preparationCost?: number;
+  commissionCost?: number;
+  otherCosts?: number;
+  salePrice?: number;
+  saleDate?: string;
+  buyerName?: string;
   status: StockStatus;
   createdAt: string;
   statusChangedAt: string;
@@ -76,8 +83,30 @@ export function calculatePricingBands(
   };
 }
 
+export function totalVehicleCosts(
+  vehicle: Pick<StockVehicle, 'preparationCost' | 'commissionCost' | 'otherCosts'>,
+): number {
+  return (vehicle.preparationCost ?? 0) + (vehicle.commissionCost ?? 0) + (vehicle.otherCosts ?? 0);
+}
+
+export function realizedProfit(
+  vehicle: Pick<
+    StockVehicle,
+    'salePrice' | 'acquisitionPrice' | 'preparationCost' | 'commissionCost' | 'otherCosts'
+  >,
+): { amount: number; percent: number } | undefined {
+  if (vehicle.salePrice === undefined || vehicle.acquisitionPrice === undefined) return undefined;
+  const cost = vehicle.acquisitionPrice + totalVehicleCosts(vehicle);
+  if (cost <= 0) return undefined;
+  const amount = vehicle.salePrice - cost;
+  return { amount, percent: (amount / cost) * 100 };
+}
+
 export function estimateMargin(
-  vehicle: Pick<StockVehicle, 'askingPrice' | 'acquisitionPrice' | 'fipePrice'>,
+  vehicle: Pick<
+    StockVehicle,
+    'askingPrice' | 'acquisitionPrice' | 'fipePrice' | 'preparationCost' | 'commissionCost' | 'otherCosts'
+  >,
   percents: PricingBandPercents,
 ): { amount: number; percent: number; basis: 'acquisition' | 'repasse-band' } | undefined {
   assertPositive(vehicle.askingPrice, 'Preço anunciado');
@@ -85,7 +114,7 @@ export function estimateMargin(
   let basis: 'acquisition' | 'repasse-band';
   if (vehicle.acquisitionPrice !== undefined) {
     assertPositive(vehicle.acquisitionPrice, 'Custo de aquisição');
-    cost = vehicle.acquisitionPrice;
+    cost = vehicle.acquisitionPrice + totalVehicleCosts(vehicle);
     basis = 'acquisition';
   } else if (vehicle.fipePrice !== undefined) {
     cost = calculatePricingBands(vehicle.fipePrice, percents).repasse;

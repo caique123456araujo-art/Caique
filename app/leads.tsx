@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -14,6 +16,7 @@ import {
 
 import {
   addDaysToDateString,
+  appendLeadHistory,
   buildWhatsAppLink,
   filterLeads,
   followUpState,
@@ -43,6 +46,36 @@ const FOLLOW_UP_LABELS = {
   none: 'Sem follow-up',
   closed: 'Encerrado',
 } as const;
+
+async function scheduleFollowUpNotification(lead: Lead): Promise<string | undefined> {
+  if (lead.notificationId) {
+    await Notifications.cancelScheduledNotificationAsync(lead.notificationId).catch(() => undefined);
+  }
+  if (!lead.nextFollowUpDate || lead.stage === 'won' || lead.stage === 'lost') return undefined;
+  const [year, month, day] = lead.nextFollowUpDate.split('-').map(Number);
+  const triggerDate = new Date(year, month - 1, day, 9, 0, 0);
+  if (triggerDate.getTime() <= Date.now()) return undefined;
+  const permission = await Notifications.requestPermissionsAsync();
+  if (!permission.granted) return undefined;
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('follow-ups', {
+      name: 'Follow-ups',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: `Follow-up: ${lead.name}`,
+      body: lead.nextAction || lead.vehicleLabel || 'Retomar conversa com o lead.',
+      data: { leadId: lead.id },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: triggerDate,
+      channelId: 'follow-ups',
+    },
+  });
+}
 
 export default function LeadsScreen() {
   const router = useRouter();
@@ -93,6 +126,31 @@ export default function LeadsScreen() {
     );
   }, [loaded, leads]);
 
+  useEffect(() => {
+    if (!loaded) return;
+    const missing = leads.filter(
+      (lead) => !lead.notificationId && lead.nextFollowUpDate && lead.stage !== 'won' && lead.stage !== 'lost',
+    );
+    if (missing.length === 0) return;
+    let cancelled = false;
+    Promise.all(
+      missing.map(async (lead) => ({ id: lead.id, notificationId: await scheduleFollowUpNotification(lead) })),
+    ).then((results) => {
+      if (cancelled) return;
+      const byId = new Map(results.map((item) => [item.id, item.notificationId]));
+      setLeads((current) =>
+        current.map((lead) =>
+          byId.has(lead.id) ? { ...lead, notificationId: byId.get(lead.id) } : lead,
+        ),
+      );
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // Runs when the screen finishes loading; new saves schedule their own notification.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+
   const summary = useMemo(() => summarizeLeads(leads), [leads]);
   const visibleLeads = useMemo(
     () => sortLeadsByUrgency(filterLeads(leads, query, stageFilter)),
@@ -121,7 +179,7 @@ export default function LeadsScreen() {
     setEditingId(undefined);
   }
 
-  function saveLead() {
+  async function saveLead() {
     try {
       if (!name.trim()) throw new Error('Informe o nome do lead.');
       if (phone.trim() && !normalizeBrazilianPhone(phone)) {
@@ -148,8 +206,16 @@ export default function LeadsScreen() {
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       };
+      const withHistory = appendLeadHistory(
+        { ...lead, history: existing?.history, notificationId: existing?.notificationId },
+        existing ? 'note' : 'created',
+        existing ? 'Lead atualizado.' : `Lead criado${lead.vehicleLabel ? ` para ${lead.vehicleLabel}` : ''}.`,
+        now,
+      );
+      const notificationId = await scheduleFollowUpNotification(withHistory);
+      const savedLead = { ...withHistory, notificationId };
       setLeads((current) =>
-        existing ? current.map((item) => (item.id === lead.id ? lead : item)) : [lead, ...current],
+        existing ? current.map((item) => (item.id === savedLead.id ? savedLead : item)) : [savedLead, ...current],
       );
       clearForm();
       setMessage(existing ? 'Lead atualizado.' : 'Lead salvo neste aparelho.');
@@ -171,13 +237,22 @@ export default function LeadsScreen() {
     setMessage('Editando lead. Altere e toque em salvar.');
   }
 
-  function updateLead(lead: Lead, changes: Partial<Lead>) {
+  async function updateLead(lead: Lead, changes: Partial<Lead>, historyText?: string) {
     const now = new Date().toISOString();
-    setLeads((current) =>
-      current.map((item) =>
-        item.id === lead.id ? { ...item, ...changes, updatedAt: now } : item,
-      ),
-    );
+    let updated: Lead = { ...lead, ...changes, updatedAt: now };
+    if (changes.stage && changes.stage !== lead.stage) {
+      updated = appendLeadHistory(
+        updated,
+        'stage',
+        `Etapa: ${LEAD_STAGE_LABELS[lead.stage]} → ${LEAD_STAGE_LABELS[changes.stage]}.`,
+        now,
+      );
+    } else if (historyText) {
+      updated = appendLeadHistory(updated, 'contact', historyText, now);
+    }
+    const notificationId = await scheduleFollowUpNotification(updated);
+    updated = { ...updated, notificationId };
+    setLeads((current) => current.map((item) => (item.id === lead.id ? updated : item)));
   }
 
   function markContacted(lead: Lead) {
@@ -187,7 +262,7 @@ export default function LeadsScreen() {
       lastContactAt: new Date().toISOString(),
       nextFollowUpDate: addDaysToDateString(today, 2),
       nextAction: lead.nextAction || 'Retomar conversa',
-    });
+    }, 'Contato registrado.');
     setMessage(`Contato registrado. Próximo follow-up em ${formatBrazilianDate(addDaysToDateString(today, 2))}.`);
   }
 
@@ -213,6 +288,9 @@ export default function LeadsScreen() {
     if (confirmDeleteId !== lead.id) {
       setConfirmDeleteId(lead.id);
       return;
+    }
+    if (lead.notificationId) {
+      Notifications.cancelScheduledNotificationAsync(lead.notificationId).catch(() => undefined);
     }
     setLeads((current) => current.filter((item) => item.id !== lead.id));
     setConfirmDeleteId(undefined);
@@ -381,6 +459,16 @@ export default function LeadsScreen() {
               {lead.nextAction ? <Text style={styles.help}>Próxima ação: {lead.nextAction}</Text> : null}
               <Text style={styles.help}>Follow-up: {formatBrazilianDate(lead.nextFollowUpDate)}</Text>
               {lead.notes ? <Text style={styles.help}>{lead.notes}</Text> : null}
+              {lead.history?.length ? (
+                <View style={styles.history}>
+                  <Text style={styles.historyTitle}>Histórico</Text>
+                  {lead.history.slice(0, 5).map((entry) => (
+                    <Text key={entry.id} style={styles.help}>
+                      {new Date(entry.at).toLocaleDateString('pt-BR')} • {entry.text}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
 
               <View style={styles.chips}>
                 {STAGES.filter((item) => item !== lead.stage).map((item) => (
@@ -482,4 +570,6 @@ const styles = StyleSheet.create({
   badgeToday: { color: '#92400E', backgroundColor: '#FEF3C7' },
   leadMeta: { color: '#64748B', marginTop: 4 },
   leadVehicle: { color: '#2563EB', fontWeight: '900', marginTop: 6 },
+  history: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, marginTop: 10 },
+  historyTitle: { color: '#334155', fontWeight: '900' },
 });

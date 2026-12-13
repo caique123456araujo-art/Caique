@@ -15,6 +15,13 @@ export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
   lost: 'Perdido',
 };
 
+export interface LeadHistoryEntry {
+  id: string;
+  at: string;
+  kind: 'created' | 'stage' | 'contact' | 'proposal' | 'note' | 'follow-up';
+  text: string;
+}
+
 export interface Lead {
   id: string;
   name: string;
@@ -28,6 +35,8 @@ export interface Lead {
   /** Local calendar date in YYYY-MM-DD format. */
   nextFollowUpDate?: string;
   lastContactAt?: string;
+  notificationId?: string;
+  history?: LeadHistoryEntry[];
   createdAt: string;
   updatedAt: string;
 }
@@ -239,4 +248,20 @@ export function parseLeadsBackup(text: string): LeadsBackup {
       typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
     leads: parsed.leads,
   };
+}
+
+
+export function appendLeadHistory(
+  lead: Lead,
+  kind: LeadHistoryEntry['kind'],
+  text: string,
+  at: string = new Date().toISOString(),
+): Lead {
+  const entry: LeadHistoryEntry = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    at,
+    kind,
+    text,
+  };
+  return { ...lead, history: [entry, ...(lead.history ?? [])].slice(0, 100), updatedAt: at };
 }

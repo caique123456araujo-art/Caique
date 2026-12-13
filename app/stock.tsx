@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   Share,
@@ -20,6 +23,8 @@ import {
   estimateMargin,
   filterStock,
   parseStockBackup,
+  realizedProfit,
+  totalVehicleCosts,
   serializeStockBackup,
   STOCK_STATUS_LABELS,
   stockWarnings,
@@ -70,6 +75,13 @@ export default function StockScreen() {
   const [fuel, setFuel] = useState('');
   const [transmission, setTransmission] = useState('');
   const [notes, setNotes] = useState('');
+  const [photoUris, setPhotoUris] = useState<string[]>([]);
+  const [preparationCost, setPreparationCost] = useState('');
+  const [commissionCost, setCommissionCost] = useState('');
+  const [otherCosts, setOtherCosts] = useState('');
+  const [salePrice, setSalePrice] = useState('');
+  const [saleDate, setSaleDate] = useState('');
+  const [buyerName, setBuyerName] = useState('');
   const [status, setStatus] = useState<StockStatus>('negotiation');
   const [editingId, setEditingId] = useState<string | undefined>();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | undefined>();
@@ -144,6 +156,13 @@ export default function StockScreen() {
     setFuel('');
     setTransmission('');
     setNotes('');
+    setPhotoUris([]);
+    setPreparationCost('');
+    setCommissionCost('');
+    setOtherCosts('');
+    setSalePrice('');
+    setSaleDate('');
+    setBuyerName('');
     setStatus('negotiation');
     setEditingId(undefined);
   }
@@ -171,6 +190,13 @@ export default function StockScreen() {
         fuel: fuel.trim() || undefined,
         transmission: transmission.trim() || undefined,
         notes: notes.trim() || undefined,
+        photoUris: photoUris.length ? photoUris : undefined,
+        preparationCost: optionalNumber(preparationCost),
+        commissionCost: optionalNumber(commissionCost),
+        otherCosts: optionalNumber(otherCosts),
+        salePrice: optionalNumber(salePrice),
+        saleDate: saleDate.trim() || undefined,
+        buyerName: buyerName.trim() || undefined,
         status,
         createdAt: existing?.createdAt ?? now,
         statusChangedAt:
@@ -201,8 +227,49 @@ export default function StockScreen() {
     setFuel(vehicle.fuel ?? '');
     setTransmission(vehicle.transmission ?? '');
     setNotes(vehicle.notes ?? '');
+    setPhotoUris(vehicle.photoUris ?? []);
+    setPreparationCost(vehicle.preparationCost ? String(vehicle.preparationCost) : '');
+    setCommissionCost(vehicle.commissionCost ? String(vehicle.commissionCost) : '');
+    setOtherCosts(vehicle.otherCosts ? String(vehicle.otherCosts) : '');
+    setSalePrice(vehicle.salePrice ? String(vehicle.salePrice) : '');
+    setSaleDate(vehicle.saleDate ?? '');
+    setBuyerName(vehicle.buyerName ?? '');
     setStatus(vehicle.status);
     setMessage('Editando veículo. Altere e toque em salvar.');
+  }
+
+  async function pickVehiclePhotos() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setMessage('Permita o acesso às fotos para salvar imagens do veículo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: 6,
+      quality: 0.92,
+    });
+    if (result.canceled) return;
+    const saved: string[] = [];
+    for (const asset of result.assets.slice(0, 6)) {
+      try {
+        if (FileSystem.documentDirectory) {
+          const directory = `${FileSystem.documentDirectory}vehicle-photos/`;
+          await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+          const extension = asset.uri.split('.').pop()?.split('?')[0] || 'jpg';
+          const destination = `${directory}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+          await FileSystem.copyAsync({ from: asset.uri, to: destination });
+          saved.push(destination);
+        } else {
+          saved.push(asset.uri);
+        }
+      } catch {
+        saved.push(asset.uri);
+      }
+    }
+    setPhotoUris((current) => [...current, ...saved].slice(0, 6));
+    setMessage(`${saved.length} foto(s) vinculada(s) ao veículo.`);
   }
 
   function changeStatus(vehicle: StockVehicle, nextStatus: StockStatus) {
@@ -328,6 +395,53 @@ export default function StockScreen() {
         <Text style={styles.label}>Observações para o anúncio</Text>
         <TextInput style={[styles.input, styles.multiline]} value={notes} onChangeText={setNotes} placeholder="Revisões na concessionária, IPVA pago, manual e chave reserva" multiline />
 
+        <Text style={styles.label}>Fotos do veículo</Text>
+        {photoUris.length ? (
+          <View style={styles.photoRow}>
+            {photoUris.map((uri) => (
+              <Pressable key={uri} onPress={() => setPhotoUris((current) => current.filter((item) => item !== uri))}>
+                <Image source={{ uri }} style={styles.photoThumb} />
+                <Text style={styles.photoRemove}>Remover</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <Pressable style={styles.secondaryButton} onPress={pickVehiclePhotos}>
+          <Text style={styles.secondaryButtonText}>
+            {photoUris.length ? `Adicionar fotos (${photoUris.length}/6)` : 'Adicionar até 6 fotos'}
+          </Text>
+        </Pressable>
+
+        <Text style={styles.label}>Custos reais</Text>
+        <View style={styles.row}>
+          <View style={styles.third}>
+            <Text style={styles.label}>Preparação</Text>
+            <TextInput style={styles.input} value={preparationCost} onChangeText={setPreparationCost} keyboardType="numeric" placeholder="0" />
+          </View>
+          <View style={styles.third}>
+            <Text style={styles.label}>Comissão</Text>
+            <TextInput style={styles.input} value={commissionCost} onChangeText={setCommissionCost} keyboardType="numeric" placeholder="0" />
+          </View>
+          <View style={styles.third}>
+            <Text style={styles.label}>Outros</Text>
+            <TextInput style={styles.input} value={otherCosts} onChangeText={setOtherCosts} keyboardType="numeric" placeholder="0" />
+          </View>
+        </View>
+
+        <Text style={styles.label}>Resultado da venda</Text>
+        <View style={styles.row}>
+          <View style={styles.half}>
+            <Text style={styles.label}>Preço vendido (R$)</Text>
+            <TextInput style={styles.input} value={salePrice} onChangeText={setSalePrice} keyboardType="numeric" placeholder="Preencher ao vender" />
+          </View>
+          <View style={styles.half}>
+            <Text style={styles.label}>Data da venda</Text>
+            <TextInput style={styles.input} value={saleDate} onChangeText={setSaleDate} placeholder="DD/MM/AAAA" />
+          </View>
+        </View>
+        <Text style={styles.label}>Comprador</Text>
+        <TextInput style={styles.input} value={buyerName} onChangeText={setBuyerName} placeholder="Nome do comprador" />
+
         <Text style={styles.label}>Status</Text>
         <View style={styles.chips}>
           {STATUSES.map((item) => (
@@ -410,6 +524,9 @@ export default function StockScreen() {
                 </Text>
                 <Text style={styles.statusBadge}>{STOCK_STATUS_LABELS[vehicle.status]}</Text>
               </View>
+              {vehicle.photoUris?.[0] ? (
+                <Image source={{ uri: vehicle.photoUris[0] }} style={styles.vehiclePhoto} resizeMode="cover" />
+              ) : null}
               <Text style={styles.vehicleMeta}>
                 {vehicle.modelYear}
                 {vehicle.fuel ? ` • ${vehicle.fuel}` : ''}
@@ -436,6 +553,18 @@ export default function StockScreen() {
                   Margem estimada: {money(margin.amount)} ({margin.percent.toFixed(1)}%)
                   {margin.basis === 'repasse-band' ? ' sobre o teto de repasse' : ' sobre o custo informado'}
                 </Text>
+              ) : null}
+              {totalVehicleCosts(vehicle) > 0 ? (
+                <Text style={styles.help}>Custos reais registrados: {money(totalVehicleCosts(vehicle))}</Text>
+              ) : null}
+              {realizedProfit(vehicle) ? (
+                <Text style={styles.margin}>
+                  Lucro realizado: {money(realizedProfit(vehicle)!.amount)} ({realizedProfit(vehicle)!.percent.toFixed(1)}%)
+                  {vehicle.saleDate ? ` • vendido em ${vehicle.saleDate}` : ''}
+                  {vehicle.buyerName ? ` • ${vehicle.buyerName}` : ''}
+                </Text>
+              ) : vehicle.salePrice ? (
+                <Text style={styles.help}>Vendido por {money(vehicle.salePrice)}. Informe o custo de aquisição para calcular o lucro.</Text>
               ) : null}
               {warnings.map((warning) => (
                 <Text key={warning} style={styles.warning}>⚠️ {warning}</Text>
@@ -601,6 +730,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF2F2',
   },
   dangerButtonText: { color: '#B91C1C', fontWeight: '900' },
+  photoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
+  photoThumb: { width: 82, height: 82, borderRadius: 12, backgroundColor: '#E2E8F0' },
+  photoRemove: { color: '#B91C1C', fontWeight: '800', textAlign: 'center', marginTop: 4 },
+  vehiclePhoto: { width: '100%', height: 190, borderRadius: 14, marginTop: 12, backgroundColor: '#E2E8F0' },
   vehicle: {
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',

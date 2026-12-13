@@ -871,3 +871,44 @@ test("calculates a proposal with down payment, trade-in and interest", () => {
     /não podem passar/,
   );
 });
+
+const { realizedProfit, totalVehicleCosts } = require("../.test-build/domain/inventory/vehicle-stock.js");
+const { appendLeadHistory } = require("../.test-build/domain/crm/leads.js");
+const { parseUnifiedBackup, serializeUnifiedBackup } = require("../.test-build/domain/backup/unified-backup.js");
+
+test("calculates realized profit from acquisition and real costs", () => {
+  const vehicle = {
+    ...stockVehicle,
+    acquisitionPrice: 180000,
+    preparationCost: 3000,
+    commissionCost: 2000,
+    otherCosts: 1000,
+    salePrice: 230000,
+  };
+  assert.equal(totalVehicleCosts(vehicle), 6000);
+  assert.equal(realizedProfit(vehicle).amount, 44000);
+});
+
+test("keeps lead history newest first", () => {
+  const updated = appendLeadHistory(lead, "contact", "Contato registrado.", "2026-12-13T12:00:00.000Z");
+  assert.equal(updated.history[0].text, "Contato registrado.");
+  assert.equal(updated.updatedAt, "2026-12-13T12:00:00.000Z");
+});
+
+test("round-trips the unified backup", () => {
+  const text = serializeUnifiedBackup({
+    exportedAt: "2026-12-13T12:00:00.000Z",
+    stock: {
+      vehicles: [stockVehicle],
+      pricingBandPercents: { repasse: 80, lojista: 84, portal: 100 },
+      contactPhone: "(11) 99999-9999",
+    },
+    leads: [lead],
+    story: { brand: "Caique Veículos", contactPhone: "(11) 99999-9999", template: "dark" },
+  });
+  const backup = parseUnifiedBackup(text);
+  assert.equal(backup.stock.vehicles.length, 1);
+  assert.equal(backup.leads.length, 1);
+  assert.equal(backup.story.brand, "Caique Veículos");
+  assert.throws(() => parseUnifiedBackup("{}"), /inválido/);
+});
