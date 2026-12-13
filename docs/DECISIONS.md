@@ -2,7 +2,6 @@
 
 ## 2026-12-10 — Fundação
 
-- Projeto independente do FreteJá.
 - Nome de trabalho adotado: "InvestigaCar". A disponibilidade em lojas, domínios e INPI ainda não foi confirmada; não tratar como marca registrada.
 - Público inicial: comprador de veículo usado; lojistas são expansão.
 - Produto multiplataforma: navegador, Android e iOS.
