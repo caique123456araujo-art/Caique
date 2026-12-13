@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Linking,
@@ -45,6 +45,7 @@ const FOLLOW_UP_LABELS = {
 } as const;
 
 export default function LeadsScreen() {
+  const router = useRouter();
   const params = useLocalSearchParams<{ vehicleId?: string }>();
   const [loaded, setLoaded] = useState(false);
   const [vehicles, setVehicles] = useState<StockVehicle[]>([]);
@@ -397,6 +398,17 @@ export default function LeadsScreen() {
                   <Text style={styles.secondaryButtonText}>Ligar</Text>
                 </Pressable>
               </View>
+              <Pressable
+                style={styles.secondaryButton}
+                onPress={() =>
+                  router.push({
+                    pathname: '/proposal',
+                    params: { leadId: lead.id, vehicleId: lead.vehicleId },
+                  })
+                }
+              >
+                <Text style={styles.secondaryButtonText}>Gerar proposta para este lead</Text>
+              </Pressable>
               <Pressable style={styles.secondaryButton} onPress={() => markContacted(lead)}>
                 <Text style={styles.secondaryButtonText}>Registrar contato e reagendar +2 dias</Text>
               </Pressable>

@@ -20,8 +20,9 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 
 ## Estado atual
 
-- Aplicativo Expo Router com telas de início, estoque e repasse, leads e follow-up, catálogo, Story, avaliação e comparação manual.
+- Aplicativo Expo Router com telas de início, estoque e repasse, leads e follow-up, catálogo, proposta, Story, avaliação e comparação manual.
 - Estoque local e gratuito no aparelho: cadastro colando anúncio, busca, filtro por status, faixas de repasse/lojista/portal por percentuais editáveis sobre a FIPE informada, margem estimada, dias no status, alertas de plausibilidade, compartilhamento de mensagem, gerador local de Story 1080 × 1920 com até 3 fotos, logo, contato e 3 modelos, e backup exportável/importável. Sem login, servidor ou API paga.
+- Gerador local de proposta: entrada, troca, parcelas com taxa editável, validade, envio ao WhatsApp do lead e registro no funil com follow-up.
 - Painel do dia na tela inicial com dados reais do aparelho: follow-ups vencidos/hoje, veículos ativos, negociações paradas, valor do estoque, margem estimada e itens de atenção.
 - Catálogo local de vários veículos: seleção do estoque, mensagem única com FIPE/desconto/contato e compartilhamento.
 - Leads e follow-up locais: funil por etapa, vínculo com veículo do estoque, origem, próxima ação, vencidos primeiro, WhatsApp/ligação com um toque, registro de contato com reagendamento e backup exportável/importável.
@@ -31,7 +32,7 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 - Caso de uso `evaluateVehicle` para estruturar avaliação com dados fornecidos pelo usuário.
 - Caso de uso `investigateMechanicalKnowledge` para organizar achados mecânicos previamente cadastrados, verificar compatibilidade declarada e classificar níveis de evidência.
 - Validação de entradas em runtime, normalização sintática de placa e parsing de números no padrão brasileiro.
-- Suíte de domínio com 57 testes automatizados em `tests/domain.test.cjs`, executável por `npm run test:domain`. A suíte passou integralmente localmente após a inclusão do preenchimento automático e do estoque local.
+- Suíte de domínio com 58 testes automatizados em `tests/domain.test.cjs`, executável por `npm run test:domain`. A suíte passou integralmente localmente após a inclusão do preenchimento automático e do estoque local.
 - `npm run typecheck` executado e aprovado localmente na `main` após a sincronização.
 - A prévia web foi iniciada anteriormente com Expo; isso não equivale à homologação completa em dispositivos.
 - Nenhuma API externa, consulta real por placa, autenticação, banco de dados ou pagamento conectado.

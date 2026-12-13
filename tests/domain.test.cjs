@@ -841,3 +841,33 @@ test("builds the day panel from real stock and leads", () => {
   assert.equal(panel.attention[0].kind, "lead");
   assert.ok(panel.attention.some((item) => item.detail.includes("23 dias")));
 });
+
+const { buildProposalMessage, calculateProposal } = require("../.test-build/domain/sales/proposal.js");
+
+test("calculates a proposal with down payment, trade-in and interest", () => {
+  const input = {
+    vehicleLabel: "BMW 320i M Sport 2024",
+    clientName: "Maria Silva",
+    price: 230000,
+    downPayment: 50000,
+    tradeInLabel: "Gol 2018",
+    tradeInValue: 30000,
+    installments: 48,
+    monthlyRatePercent: 1.99,
+    validityDays: 3,
+    brand: "Caique Veículos",
+    contactPhone: "(11) 99999-9999",
+  };
+  const calculation = calculateProposal(input);
+  assert.equal(calculation.financedAmount, 150000);
+  assert.ok(calculation.monthlyPayment > 4800 && calculation.monthlyPayment < 4900);
+  assert.ok(calculation.totalInterest > 80000);
+  const message = buildProposalMessage(input, calculation, new Date(2026, 11, 13));
+  assert.ok(message.includes("Maria Silva"));
+  assert.ok(message.includes("48x de"));
+  assert.ok(message.includes("análise e aprovação de crédito"));
+  assert.throws(
+    () => calculateProposal({ ...input, downPayment: 220000 }),
+    /não podem passar/,
+  );
+});
