@@ -570,3 +570,140 @@ test("rejects malformed runtime input before reading vehicle or finding fields",
     findings: [null],
   }), /registro mecânico inválido/);
 });
+
+const {
+  buildOwnershipCostAutofill,
+  parseVehicleListingText,
+} = require("../.test-build/domain/autofill/vehicle-autofill.js");
+
+test("autofills editable ownership cost estimates from price, category and year", () => {
+  const result = buildOwnershipCostAutofill({
+    vehiclePrice: 100000,
+    category: "hatch_sedan",
+    modelYear: 2020,
+    currentYear: 2026,
+  });
+
+  assert.equal(result.values.annualDistanceKm, 12000);
+  assert.equal(result.values.fuelConsumptionKmPerLiter, 11);
+  assert.equal(result.values.annualIpva, 4000);
+  assert.equal(result.values.annualMaintenance, 3750);
+  assert.ok(result.assumptions.some((item) => item.includes("editáveis")));
+});
+
+test("rejects autofill without a vehicle price", () => {
+  assert.throws(() =>
+    buildOwnershipCostAutofill({
+      vehiclePrice: 0,
+      category: "suv",
+      modelYear: 2022,
+      currentYear: 2026,
+    }),
+  );
+});
+
+test("extracts vehicle data from pasted listing text without inventing a reference price", () => {
+  const result = parseVehicleListingText(
+    "Honda Civic EXL 2019/2020, 68.500 km, revisado. R$ 98.900,00",
+    2026,
+  );
+
+  assert.deepEqual(result, {
+    make: "Honda",
+    model: "Civic",
+    modelYear: 2020,
+    askingPrice: 98900,
+    odometerKm: 68500,
+  });
+});
+
+test("extracts a price written in thousands from listing text", () => {
+  const result = parseVehicleListingText("Jeep Compass 2022 por 145 mil", 2026);
+
+  assert.equal(result.make, "Jeep");
+  assert.equal(result.model, "Compass");
+  assert.equal(result.modelYear, 2022);
+  assert.equal(result.askingPrice, 145000);
+});
+
+const {
+  buildShareMessage,
+  calculatePricingBands,
+  daysInCurrentStatus,
+  estimateMargin,
+  filterStock,
+  parseStockBackup,
+  serializeStockBackup,
+  stockWarnings,
+} = require("../.test-build/domain/inventory/vehicle-stock.js");
+
+const stockVehicle = {
+  id: "bmw-1",
+  make: "BMW",
+  model: "320i M Sport",
+  modelYear: 2024,
+  askingPrice: 230000,
+  fipePrice: 305638,
+  odometerKm: 58000,
+  fuel: "Flex",
+  transmission: "Automática",
+  status: "negotiation",
+  createdAt: "2026-11-20T12:00:00.000Z",
+  statusChangedAt: "2026-11-20T12:00:00.000Z",
+  updatedAt: "2026-11-20T12:00:00.000Z",
+};
+
+test("calculates transparent pricing bands from editable FIPE percentages", () => {
+  assert.deepEqual(
+    calculatePricingBands(100000, { repasse: 80, lojista: 84, portal: 100 }),
+    { repasse: 80000, lojista: 84000, portal: 100000 },
+  );
+  assert.throws(() =>
+    calculatePricingBands(100000, { repasse: 0, lojista: 84, portal: 100 }),
+  );
+});
+
+test("estimates margin against acquisition cost or the repasse ceiling", () => {
+  assert.deepEqual(
+    estimateMargin({ askingPrice: 90000, acquisitionPrice: 75000 }, { repasse: 80, lojista: 84, portal: 100 }),
+    { amount: 15000, percent: 20, basis: "acquisition" },
+  );
+  const fromBand = estimateMargin(
+    { askingPrice: 90000, fipePrice: 100000 },
+    { repasse: 80, lojista: 84, portal: 100 },
+  );
+  assert.equal(fromBand.amount, 10000);
+  assert.equal(fromBand.basis, "repasse-band");
+});
+
+test("counts days in status and warns about suspicious or stale stock", () => {
+  const now = new Date("2026-12-13T12:00:00.000Z");
+  assert.equal(daysInCurrentStatus(stockVehicle, now), 23);
+  const warnings = stockWarnings(stockVehicle, now);
+  assert.ok(warnings.some((item) => item.includes("20% abaixo")));
+  assert.ok(warnings.some((item) => item.includes("follow-up")));
+});
+
+test("filters stock by text and status", () => {
+  const sold = { ...stockVehicle, id: "cronos-1", make: "Fiat", model: "Cronos", status: "sold" };
+  assert.deepEqual(filterStock([stockVehicle, sold], "bmw 320", "negotiation"), [stockVehicle]);
+  assert.deepEqual(filterStock([stockVehicle, sold], "", "sold"), [sold]);
+});
+
+test("builds a share message with FIPE, discount and contact", () => {
+  const message = buildShareMessage(stockVehicle, "(11) 99999-9999");
+  assert.ok(message.includes("BMW 320i M Sport 2024"));
+  assert.ok(message.includes("25% abaixo da FIPE"));
+  assert.ok(message.includes("(11) 99999-9999"));
+});
+
+test("round-trips a stock backup and rejects invalid backups", () => {
+  const text = serializeStockBackup({
+    exportedAt: "2026-12-13T12:00:00.000Z",
+    vehicles: [stockVehicle],
+    pricingBandPercents: { repasse: 80, lojista: 84, portal: 100 },
+    contactPhone: "(11) 99999-9999",
+  });
+  assert.deepEqual(parseStockBackup(text).vehicles, [stockVehicle]);
+  assert.throws(() => parseStockBackup("{}"), /não reconhecido/);
+});

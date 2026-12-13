@@ -20,13 +20,15 @@ Ajudar pessoas a investigar, avaliar, comprar, negociar, manter e vender veícul
 
 ## Estado atual
 
-- Aplicativo Expo Router com telas de início, avaliação e comparação manual.
+- Aplicativo Expo Router com telas de início, estoque e repasse, avaliação e comparação manual.
+- Estoque local e gratuito no aparelho: cadastro colando anúncio, busca, filtro por status, faixas de repasse/lojista/portal por percentuais editáveis sobre a FIPE informada, margem estimada, dias no status, alertas de plausibilidade, compartilhamento de mensagem e backup exportável/importável. Sem login, servidor ou API paga.
+- Preenchimento automático local e gratuito na avaliação: extrai marca, modelo, ano e preço do texto colado do anúncio e estima custos vazios por categoria, sem sobrescrever valores digitados e sem consulta externa.
 - Contratos de veículo, evidências e conhecimento mecânico em `src/domain/`.
 - Análise determinística de preço e calculadora de custo de propriedade, incluindo separação entre desembolso e custo econômico.
 - Caso de uso `evaluateVehicle` para estruturar avaliação com dados fornecidos pelo usuário.
 - Caso de uso `investigateMechanicalKnowledge` para organizar achados mecânicos previamente cadastrados, verificar compatibilidade declarada e classificar níveis de evidência.
 - Validação de entradas em runtime, normalização sintática de placa e parsing de números no padrão brasileiro.
-- Suíte de domínio com 40 testes automatizados em `tests/domain.test.cjs`, executável por `npm run test:domain`. A suíte passou integralmente na branch de integração antes do merge; a repetição na `main` está em andamento.
+- Suíte de domínio com 50 testes automatizados em `tests/domain.test.cjs`, executável por `npm run test:domain`. A suíte passou integralmente localmente após a inclusão do preenchimento automático e do estoque local.
 - `npm run typecheck` executado e aprovado localmente na `main` após a sincronização.
 - A prévia web foi iniciada anteriormente com Expo; isso não equivale à homologação completa em dispositivos.
 - Nenhuma API externa, consulta real por placa, autenticação, banco de dados ou pagamento conectado.
@@ -39,7 +41,7 @@ A ausência de registros ou de correspondência não significa ausência de defe
 
 ## Próximos passos
 
-1. Confirmar a execução dos 40 testes na `main`.
+1. Validar o estoque local com intermediadores reais e registrar o feedback.
 2. Fazer revisão técnica da camada mecânica e dos contratos de evidência.
 3. Validar os fluxos e a usabilidade no navegador e em Android.
 4. Planejar uma base mecânica curada, com documentos legítimos, fontes rastreáveis, datas e revisão humana.

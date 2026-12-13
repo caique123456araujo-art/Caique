@@ -14,6 +14,11 @@ import { evaluateVehicle, type VehicleEvaluation } from "../src/application/eval
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
 import type { EvidenceStatus } from "../src/domain/vehicle/types";
 import { parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
+import {
+  buildOwnershipCostAutofill,
+  parseVehicleListingText,
+  type VehicleCategory,
+} from "../src/domain/autofill/vehicle-autofill";
 
 const C = {
   bg: "#080D16",
@@ -43,6 +48,17 @@ function evidenceLabel(status: EvidenceStatus): string {
 function money(value: number): string {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
+
+function inputValue(value: number): string {
+  return value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}
+
+const CATEGORIES: Array<{ value: VehicleCategory; label: string }> = [
+  { value: "hatch_sedan", label: "Hatch / sedã" },
+  { value: "suv", label: "SUV" },
+  { value: "pickup", label: "Picape" },
+  { value: "premium", label: "Premium" },
+];
 
 function Field({
   label,
@@ -111,6 +127,9 @@ export default function EvaluateScreen() {
   const [monthlyTolls, setMonthlyTolls] = useState("");
   const [annualLicensing, setAnnualLicensing] = useState("");
   const [annualDepreciation, setAnnualDepreciation] = useState("");
+  const [listingText, setListingText] = useState("");
+  const [category, setCategory] = useState<VehicleCategory>("hatch_sedan");
+  const [autofillNotice, setAutofillNotice] = useState("");
   const [result, setResult] = useState<VehicleEvaluation | null>(null);
   const [error, setError] = useState("");
 
@@ -142,6 +161,64 @@ export default function EvaluateScreen() {
       annualDepreciation,
     ],
   );
+
+  function applyListingText() {
+    setError("");
+    const parsed = parseVehicleListingText(listingText);
+    const filled: string[] = [];
+    if (parsed.make) { setMake(parsed.make); filled.push("marca"); }
+    if (parsed.model) { setModel(parsed.model); filled.push("modelo"); }
+    if (parsed.modelYear) { setModelYear(String(parsed.modelYear)); filled.push("ano-modelo"); }
+    if (parsed.askingPrice) { setAskingPrice(inputValue(parsed.askingPrice)); filled.push("preço anunciado"); }
+
+    if (!filled.length) {
+      setAutofillNotice("Não encontrei marca, modelo, ano ou preço nesse texto. Confira se colou o anúncio completo.");
+      return;
+    }
+    const odometer = parsed.odometerKm !== undefined
+      ? ` Quilometragem do anúncio identificada: ${inputValue(parsed.odometerKm)} km. Ela não foi usada como quilometragem anual.`
+      : "";
+    setAutofillNotice(`Preenchido automaticamente: ${filled.join(", ")}.${odometer} Confira antes de calcular.`);
+  }
+
+  function applyCostAutofill() {
+    setError("");
+    try {
+      const priceText = referencePrice.trim() || askingPrice.trim();
+      if (!priceText) {
+        throw new Error("Informe primeiro o preço anunciado ou o preço de referência para preencher os custos.");
+      }
+      if (!modelYear.trim()) {
+        throw new Error("Informe primeiro o ano-modelo para preencher os custos.");
+      }
+      const autofill = buildOwnershipCostAutofill({
+        vehiclePrice: parseBrazilianNumber(priceText),
+        category,
+        modelYear: parseBrazilianNumber(modelYear),
+      });
+      const fillIfEmpty = (
+        current: string,
+        setter: (value: string) => void,
+        value: number,
+      ) => {
+        if (!current.trim()) setter(inputValue(value));
+      };
+      fillIfEmpty(annualDistanceKm, setAnnualDistanceKm, autofill.values.annualDistanceKm);
+      fillIfEmpty(fuelConsumption, setFuelConsumption, autofill.values.fuelConsumptionKmPerLiter);
+      fillIfEmpty(fuelPrice, setFuelPrice, autofill.values.fuelPricePerLiter);
+      fillIfEmpty(monthlyInsurance, setMonthlyInsurance, autofill.values.monthlyInsurance);
+      fillIfEmpty(annualIpva, setAnnualIpva, autofill.values.annualIpva);
+      fillIfEmpty(annualMaintenance, setAnnualMaintenance, autofill.values.annualMaintenance);
+      fillIfEmpty(annualLicensing, setAnnualLicensing, autofill.values.annualLicensing);
+      fillIfEmpty(annualDepreciation, setAnnualDepreciation, autofill.values.annualDepreciation);
+      setAutofillNotice(
+        "Custos vazios preenchidos com estimativas editáveis. Nada que você já digitou foi alterado. " +
+          autofill.assumptions.join(" "),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível preencher automaticamente.");
+    }
+  }
 
   function calculate() {
     setError("");
@@ -207,6 +284,42 @@ export default function EvaluateScreen() {
             Informe os dados do veículo e compare o preço. Você também pode estimar o custo mensal de uso.
           </Text>
         </View>
+
+        <Section
+          title="Preenchimento automático"
+          description="Cole o texto do anúncio para extrair marca, modelo, ano e preço. Depois escolha a categoria para estimar os custos vazios. Sem consulta externa e sem custo; tudo continua editável."
+        >
+          <TextInput
+            value={listingText}
+            onChangeText={setListingText}
+            placeholder="Ex.: Honda Civic EXL 2019/2020, 68.500 km, R$ 98.900"
+            placeholderTextColor="#71839A"
+            multiline
+            style={[styles.input, styles.listingInput]}
+            accessibilityLabel="Texto do anúncio"
+          />
+          <Pressable onPress={applyListingText} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
+            <Text style={styles.secondaryButtonText}>EXTRAIR DO ANÚNCIO</Text>
+          </Pressable>
+          <Text style={styles.label}>Categoria para estimar os custos</Text>
+          <View style={styles.chipRow}>
+            {CATEGORIES.map((item) => (
+              <Pressable
+                key={item.value}
+                onPress={() => setCategory(item.value)}
+                style={[styles.chip, category === item.value && styles.chipSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: category === item.value }}
+              >
+                <Text style={[styles.chipText, category === item.value && styles.chipTextSelected]}>{item.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable onPress={applyCostAutofill} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
+            <Text style={styles.secondaryButtonText}>PREENCHER CUSTOS AUTOMATICAMENTE</Text>
+          </Pressable>
+          {autofillNotice ? <Text style={styles.autofillNotice}>{autofillNotice}</Text> : null}
+        </Section>
 
         <Section title="1. Identificação do veículo">
           <Field label="Marca" value={make} onChangeText={setMake} placeholder="Ex.: Honda" />
@@ -367,6 +480,15 @@ const styles = StyleSheet.create({
   label: { color: "#C7D2DF", fontSize: 11, fontWeight: "700", marginBottom: 7 },
   input: { backgroundColor: "#0A1320", borderWidth: 1, borderColor: C.line, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: C.text, fontSize: 14 },
   hint: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 6 },
+  listingInput: { minHeight: 76, textAlignVertical: "top", marginTop: 4 },
+  secondaryButton: { borderWidth: 1, borderColor: C.accent, borderRadius: 11, paddingVertical: 12, alignItems: "center", marginTop: 12 },
+  secondaryButtonText: { color: C.accent, fontSize: 11, fontWeight: "900", letterSpacing: 0.8, textAlign: "center" },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
+  chip: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  chipSelected: { backgroundColor: C.accent, borderColor: C.accent },
+  chipText: { color: C.muted, fontSize: 11, fontWeight: "700" },
+  chipTextSelected: { color: C.bg },
+  autofillNotice: { color: C.warning, fontSize: 10, lineHeight: 16, marginTop: 12 },
   calculateButton: { backgroundColor: C.accent, borderRadius: 13, paddingVertical: 16, alignItems: "center", marginTop: 3, marginBottom: 18 },
   calculateText: { color: C.bg, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
   pressed: { opacity: 0.75 },
