@@ -376,6 +376,9 @@ export default function StockScreen() {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Estoque ({vehicles.length})</Text>
+        <Pressable style={styles.secondaryButton} onPress={() => router.push('/catalog')}>
+          <Text style={styles.secondaryButtonText}>Montar catálogo de vários carros</Text>
+        </Pressable>
         <TextInput style={styles.input} value={query} onChangeText={setQuery} placeholder="Buscar marca, modelo, ano..." />
         <View style={styles.chips}>
           <Pressable style={[styles.chip, statusFilter === 'all' && styles.chipActive]} onPress={() => setStatusFilter('all')}>

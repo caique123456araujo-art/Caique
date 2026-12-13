@@ -786,3 +786,37 @@ test("round-trips a leads backup and rejects invalid backups", () => {
   assert.deepEqual(parseLeadsBackup(text).leads, [lead]);
   assert.throws(() => parseLeadsBackup("{}"), /inválido/);
 });
+
+const {
+  buildCatalogMessage,
+  catalogEligibleVehicles,
+  catalogStats,
+} = require("../.test-build/domain/inventory/catalog.js");
+
+test("builds a multi-vehicle catalog message with FIPE discounts", () => {
+  const cronos = {
+    ...stockVehicle,
+    id: "cronos-2",
+    make: "Fiat",
+    model: "Cronos Precision",
+    modelYear: 2018,
+    askingPrice: 40000,
+    fipePrice: 50000,
+    odometerKm: 21000,
+    status: "available",
+  };
+  const sold = { ...cronos, id: "sold-1", status: "sold" };
+  assert.deepEqual(catalogEligibleVehicles([stockVehicle, cronos, sold]).length, 2);
+  const message = buildCatalogMessage([stockVehicle, cronos], {
+    brand: "Caique Veículos",
+    contactPhone: "(11) 99999-9999",
+  });
+  assert.ok(message.includes("1. BMW 320i M Sport 2024"));
+  assert.ok(message.includes("2. Fiat Cronos Precision 2018"));
+  assert.ok(message.includes("20% abaixo"));
+  assert.ok(message.includes("Propostas: (11) 99999-9999"));
+  const stats = catalogStats([stockVehicle, cronos]);
+  assert.equal(stats.totalVehicles, 2);
+  assert.equal(stats.belowFipeCount, 2);
+  assert.throws(() => buildCatalogMessage([]), /pelo menos um veículo/);
+});
