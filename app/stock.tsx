@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
@@ -50,6 +51,7 @@ function optionalNumber(value: string): number | undefined {
 }
 
 export default function StockScreen() {
+  const router = useRouter();
   const [loaded, setLoaded] = useState(false);
   const [vehicles, setVehicles] = useState<StockVehicle[]>([]);
   const [contactPhone, setContactPhone] = useState('');
@@ -446,6 +448,12 @@ export default function StockScreen() {
               <Pressable style={styles.shareButton} onPress={() => shareVehicle(vehicle)}>
                 <Text style={styles.primaryButtonText}>Compartilhar mensagem</Text>
               </Pressable>
+              <Pressable
+                style={styles.storyButton}
+                onPress={() => router.push({ pathname: '/story', params: { vehicleId: vehicle.id } })}
+              >
+                <Text style={styles.primaryButtonText}>Gerar Story</Text>
+              </Pressable>
               <View style={styles.row}>
                 <Pressable style={[styles.secondaryButton, styles.half]} onPress={() => editVehicle(vehicle)}>
                   <Text style={styles.secondaryButtonText}>Editar</Text>
@@ -549,6 +557,13 @@ const styles = StyleSheet.create({
     padding: 14,
     alignItems: 'center',
     marginTop: 14,
+  },
+  storyButton: {
+    backgroundColor: '#E11D48',
+    borderRadius: 14,
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 10,
   },
   primaryButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
   secondaryButton: {

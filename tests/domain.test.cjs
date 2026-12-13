@@ -707,3 +707,18 @@ test("round-trips a stock backup and rejects invalid backups", () => {
   assert.deepEqual(parseStockBackup(text).vehicles, [stockVehicle]);
   assert.throws(() => parseStockBackup("{}"), /não reconhecido/);
 });
+
+const { brandInitials, buildStoryCard } = require("../.test-build/domain/inventory/story-card.js");
+
+test("builds story card content without covering the vehicle title", () => {
+  const card = buildStoryCard(stockVehicle, {
+    brand: "Caique Veículos",
+    contactPhone: "(11) 99999-9999",
+  });
+  assert.equal(card.brandInitials, "CV");
+  assert.equal(card.title, "BMW 320i M Sport 2024");
+  assert.equal(card.discountLabel, "25% ABAIXO DA FIPE");
+  assert.ok(card.priceLabel.includes("230.000"));
+  assert.ok(card.contactLabel.includes("99999-9999"));
+  assert.equal(brandInitials(""), "IC");
+});
