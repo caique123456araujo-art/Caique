@@ -265,3 +265,32 @@ export function appendLeadHistory(
   };
   return { ...lead, history: [entry, ...(lead.history ?? [])].slice(0, 100), updatedAt: at };
 }
+
+export interface ParsedLeadText {
+  name?: string;
+  phone?: string;
+  vehicleHint?: string;
+}
+
+export function parseLeadText(text: string): ParsedLeadText {
+  const cleaned = text.trim();
+  if (!cleaned) return {};
+  const phone = cleaned.match(/(?:\+?55\s*)?\(?\d{2}\)?\s*9?\d{4}[- ]?\d{4}\b/)?.[0];
+  const named = cleaned.match(
+    /(?:meu nome (?:é|eh)|sou (?:o|a)?|aqui é(?: o| a)?)\s+([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+){0,2})/i,
+  );
+  const firstLine = cleaned.split('\n')[0]?.trim();
+  const name =
+    named?.[1]?.trim() ||
+    (firstLine && firstLine.length <= 40 && !/\d{4,}/.test(firstLine) && !/^(oi|olá|ola|bom dia|boa tarde|boa noite)\b/i.test(firstLine)
+      ? firstLine.replace(/[:\-–].*$/, '').trim()
+      : undefined);
+  const vehicleHint = cleaned.match(
+    /(?:interesse|interessado|quero|vi o anúncio|anúncio)\s+(?:no|na|pelo|pela|do|da)?\s*([^.!?\n]{3,60})/i,
+  )?.[1]?.trim();
+  return {
+    ...(name ? { name } : {}),
+    ...(phone ? { phone } : {}),
+    ...(vehicleHint ? { vehicleHint } : {}),
+  };
+}

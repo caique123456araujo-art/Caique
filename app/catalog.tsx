@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -10,6 +12,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { FeedbackToast } from '../src/components/ui';
 
 import {
   buildCatalogMessage,
@@ -43,7 +47,7 @@ export default function CatalogScreen() {
   const [title, setTitle] = useState('Oportunidades disponíveis');
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     Promise.all([
       AsyncStorage.getItem(STOCK_STORAGE_KEY),
       AsyncStorage.getItem(STORY_STORAGE_KEY),
@@ -67,7 +71,17 @@ export default function CatalogScreen() {
       })
       .catch(() => setMessage('Não consegui ler o estoque salvo neste aparelho.'))
       .finally(() => setLoaded(true));
-  }, []);
+  }, []));
+
+  useEffect(() => {
+    if (!loaded) return;
+    AsyncStorage.getItem(STORY_STORAGE_KEY)
+      .then((raw) => {
+        const prev = raw ? JSON.parse(raw) : {};
+        return AsyncStorage.setItem(STORY_STORAGE_KEY, JSON.stringify({ ...prev, brand, contactPhone }));
+      })
+      .catch(() => undefined);
+  }, [loaded, brand, contactPhone]);
 
   const eligible = useMemo(
     () =>
@@ -98,11 +112,13 @@ export default function CatalogScreen() {
       setMessage('Selecione pelo menos um veículo.');
       return;
     }
-    await Share.share({ title: 'Catálogo de veículos', message: preview });
+    try { await Share.share({ title: 'Catálogo de veículos', message: preview }); setMessage('Catálogo pronto para enviar.'); } catch { setMessage('Não consegui abrir o compartilhamento neste aparelho.'); }
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.eyebrow}>CATÁLOGO</Text>
       <Text style={styles.title}>Vários carros, uma mensagem</Text>
       <Text style={styles.subtitle}>
@@ -110,13 +126,12 @@ export default function CatalogScreen() {
         mandar no WhatsApp. Tudo local e sem custo.
       </Text>
 
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-
+      
       {loaded && vehicles.length === 0 ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Estoque vazio</Text>
           <Text style={styles.help}>Cadastre veículos no estoque para montar o catálogo.</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.push('/stock')}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => router.push('/stock')}>
             <Text style={styles.primaryButtonText}>Ir para o estoque</Text>
           </Pressable>
         </View>
@@ -127,16 +142,16 @@ export default function CatalogScreen() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>1. Selecione os veículos</Text>
             <View style={styles.chips}>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.chip}
                 onPress={() => setSelectedIds(eligible.map((vehicle) => vehicle.id))}
               >
                 <Text style={styles.chipText}>Selecionar todos</Text>
               </Pressable>
-              <Pressable style={styles.chip} onPress={() => setSelectedIds([])}>
+              <Pressable accessibilityRole="button" style={styles.chip} onPress={() => setSelectedIds([])}>
                 <Text style={styles.chipText}>Limpar</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={[styles.chip, includeReserved && styles.chipActive]}
                 onPress={() => setIncludeReserved((current) => !current)}
               >
@@ -152,7 +167,7 @@ export default function CatalogScreen() {
             {eligible.map((vehicle) => {
               const active = selectedIds.includes(vehicle.id);
               return (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={vehicle.id}
                   style={[styles.vehicle, active && styles.vehicleActive]}
                   onPress={() => toggleVehicle(vehicle.id)}
@@ -207,43 +222,46 @@ export default function CatalogScreen() {
             ) : (
               <Text style={styles.help}>Selecione pelo menos um veículo para ver a mensagem.</Text>
             )}
-            <Pressable style={styles.shareButton} onPress={shareCatalog}>
+            <Pressable accessibilityRole="button" style={styles.shareButton} onPress={shareCatalog}>
               <Text style={styles.primaryButtonText}>Compartilhar catálogo</Text>
             </Pressable>
           </View>
         </>
       ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
+    <FeedbackToast message={message} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F4F7FB' },
-  content: { padding: 20, paddingBottom: 40 },
-  eyebrow: { color: '#2563EB', fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#0F172A', fontSize: 30, fontWeight: '900', marginTop: 6 },
-  subtitle: { color: '#475569', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
-  message: { backgroundColor: '#DBEAFE', color: '#1E3A8A', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0' },
-  cardTitle: { color: '#0F172A', fontSize: 21, fontWeight: '900', marginBottom: 10 },
-  label: { color: '#334155', fontWeight: '800', marginTop: 14, marginBottom: 6 },
-  help: { color: '#64748B', lineHeight: 20, marginTop: 6 },
-  input: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#0F172A', fontSize: 16 },
+  screen: { flex: 1, backgroundColor: '#080D16' },
+  content: { padding: 20, paddingBottom: 112 },
+  eyebrow: { color: '#B7F34A', fontWeight: '800', letterSpacing: 1 },
+  title: { color: '#F4F7FB', fontSize: 30, fontWeight: '900', marginTop: 6 },
+  subtitle: { color: '#8FA3B8', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
+  message: { backgroundColor: '#1E3A24', color: '#D9F99D', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
+  card: { backgroundColor: '#101927', borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: '#24344A' },
+  cardTitle: { color: '#F4F7FB', fontSize: 21, fontWeight: '900', marginBottom: 10 },
+  label: { color: '#C7D2E0', fontWeight: '800', marginTop: 14, marginBottom: 6 },
+  help: { color: '#8FA3B8', lineHeight: 20, marginTop: 6 },
+  input: { backgroundColor: '#0C1422', borderWidth: 1, borderColor: '#2B3D55', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#F4F7FB', fontSize: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#FFFFFF' },
-  chipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  chipText: { color: '#334155', fontWeight: '800' },
-  chipTextActive: { color: '#FFFFFF' },
-  vehicle: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 14, padding: 14, marginTop: 10 },
-  vehicleActive: { borderColor: '#2563EB', backgroundColor: '#EFF6FF' },
-  checkbox: { fontSize: 24, color: '#2563EB' },
+  chip: { borderWidth: 1, borderColor: '#2B3D55', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#101927' },
+  chipActive: { backgroundColor: '#B7F34A', borderColor: '#B7F34A' },
+  chipText: { color: '#C7D2E0', fontWeight: '800' },
+  chipTextActive: { color: '#0B1206' },
+  vehicle: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: '#24344A', borderRadius: 14, padding: 14, marginTop: 10 },
+  vehicleActive: { borderColor: '#B7F34A', backgroundColor: '#101E33' },
+  checkbox: { fontSize: 24, color: '#B7F34A' },
   vehicleBody: { flex: 1 },
-  vehicleTitle: { color: '#0F172A', fontWeight: '900', fontSize: 16 },
-  vehiclePrice: { color: '#2563EB', fontWeight: '900' },
-  stats: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, marginTop: 16 },
-  stat: { color: '#334155', fontWeight: '800', marginVertical: 2 },
-  preview: { backgroundColor: '#DCFCE7', color: '#14532D', borderRadius: 14, padding: 16, lineHeight: 22, fontSize: 15 },
-  primaryButton: { backgroundColor: '#2563EB', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
+  vehicleTitle: { color: '#F4F7FB', fontWeight: '900', fontSize: 16 },
+  vehiclePrice: { color: '#B7F34A', fontWeight: '900' },
+  stats: { backgroundColor: '#0C1422', borderRadius: 12, padding: 12, marginTop: 16 },
+  stat: { color: '#C7D2E0', fontWeight: '800', marginVertical: 2 },
+  preview: { backgroundColor: '#123524', color: '#86EFAC', borderRadius: 14, padding: 16, lineHeight: 22, fontSize: 15 },
+  primaryButton: { backgroundColor: '#B7F34A', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
   shareButton: { backgroundColor: '#16A34A', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
+  primaryButtonText: { color: '#0B1206', fontWeight: '900', fontSize: 16 },
 });

@@ -1,6 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Clipboard from "expo-clipboard";
 import {
+  KeyboardAvoidingView,
   type KeyboardTypeOptions,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,7 +13,9 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { FeedbackToast } from "../src/components/ui";
+import type { StockVehicle } from "../src/domain/inventory/vehicle-stock";
 import { evaluateVehicle, type VehicleEvaluation } from "../src/application/evaluate-vehicle";
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
 import type { EvidenceStatus } from "../src/domain/vehicle/types";
@@ -108,14 +114,13 @@ function Section({ title, description, children }: {
 
 export default function EvaluateScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ query?: string }>();
-  const [make, setMake] = useState("");
-  const [model, setModel] = useState(
-    typeof params.query === "string" ? params.query : "",
-  );
-  const [modelYear, setModelYear] = useState("");
-  const [askingPrice, setAskingPrice] = useState("");
-  const [referencePrice, setReferencePrice] = useState("");
+  const params = useLocalSearchParams<{ query?: string; make?: string; model?: string; modelYear?: string; askingPrice?: string; referencePrice?: string; category?: string }>();
+  const [stockVehicles, setStockVehicles] = useState<StockVehicle[]>([]);
+  const [make, setMake] = useState(params.make ?? "");
+  const [model, setModel] = useState(params.model ?? (params.make ? "" : params.query ?? ""));
+  const [modelYear, setModelYear] = useState(params.modelYear ?? "");
+  const [askingPrice, setAskingPrice] = useState(params.askingPrice ?? "");
+  const [referencePrice, setReferencePrice] = useState(params.referencePrice ?? "");
   const [annualDistanceKm, setAnnualDistanceKm] = useState("");
   const [fuelConsumption, setFuelConsumption] = useState("");
   const [fuelPrice, setFuelPrice] = useState("");
@@ -128,7 +133,7 @@ export default function EvaluateScreen() {
   const [annualLicensing, setAnnualLicensing] = useState("");
   const [annualDepreciation, setAnnualDepreciation] = useState("");
   const [listingText, setListingText] = useState("");
-  const [category, setCategory] = useState<VehicleCategory>("hatch_sedan");
+  const [category, setCategory] = useState<VehicleCategory>((["hatch_sedan","suv","pickup","premium"].includes(params.category ?? "") ? params.category : "hatch_sedan") as VehicleCategory);
   const [autofillNotice, setAutofillNotice] = useState("");
   const [result, setResult] = useState<VehicleEvaluation | null>(null);
   const [error, setError] = useState("");
@@ -162,14 +167,43 @@ export default function EvaluateScreen() {
     ],
   );
 
-  function applyListingText() {
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    AsyncStorage.getItem("investigacar.stock.v1")
+      .then((raw) => { if (active && raw) setStockVehicles((JSON.parse(raw) as { vehicles?: StockVehicle[] }).vehicles ?? []); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []));
+
+  function importFromStock(vehicle: StockVehicle) {
+    setMake(vehicle.make); setModel(vehicle.model); setModelYear(String(vehicle.modelYear));
+    setAskingPrice(inputValue(vehicle.askingPrice));
+    if (vehicle.fipePrice) setReferencePrice(inputValue(vehicle.fipePrice));
+    const parsed = parseVehicleListingText(`${vehicle.make} ${vehicle.model}`);
+    if (parsed.category) setCategory(parsed.category);
+    setAutofillNotice(`Importado do estoque: ${vehicle.make} ${vehicle.model}. Toque em preencher custos para estimar o resto.`);
     setError("");
-    const parsed = parseVehicleListingText(listingText);
+  }
+
+  async function pasteAndExtract() {
+    try {
+      const text = await Clipboard.getStringAsync();
+      if (!text.trim()) { setAutofillNotice("A área de transferência está vazia. Copie o anúncio e tente de novo."); return; }
+      setListingText(text);
+      applyListingText(text);
+    } catch { setAutofillNotice("Não consegui acessar a área de transferência."); }
+  }
+
+  function applyListingText(textOverride?: string) {
+    setError("");
+    const parsed = parseVehicleListingText(textOverride ?? listingText);
     const filled: string[] = [];
     if (parsed.make) { setMake(parsed.make); filled.push("marca"); }
     if (parsed.model) { setModel(parsed.model); filled.push("modelo"); }
     if (parsed.modelYear) { setModelYear(String(parsed.modelYear)); filled.push("ano-modelo"); }
     if (parsed.askingPrice) { setAskingPrice(inputValue(parsed.askingPrice)); filled.push("preço anunciado"); }
+    if (parsed.fipePrice) { setReferencePrice(inputValue(parsed.fipePrice)); filled.push("FIPE citada no anúncio"); }
+    if (parsed.category) { setCategory(parsed.category); filled.push("categoria"); }
 
     if (!filled.length) {
       setAutofillNotice("Não encontrei marca, modelo, ano ou preço nesse texto. Confira se colou o anúncio completo.");
@@ -272,6 +306,7 @@ export default function EvaluateScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Pressable onPress={() => router.back()} style={styles.back}>
           <Text style={styles.backText}>‹  Voltar</Text>
@@ -287,7 +322,7 @@ export default function EvaluateScreen() {
 
         <Section
           title="Preenchimento automático"
-          description="Cole o texto do anúncio para extrair marca, modelo, ano e preço. Depois escolha a categoria para estimar os custos vazios. Sem consulta externa e sem custo; tudo continua editável."
+          description="Cole o anúncio: marca, modelo, ano, preço, FIPE citada e categoria são preenchidos sozinhos. Depois um toque estima os custos vazios. Sem consulta externa e sem custo."
         >
           <TextInput
             value={listingText}
@@ -298,9 +333,24 @@ export default function EvaluateScreen() {
             style={[styles.input, styles.listingInput]}
             accessibilityLabel="Texto do anúncio"
           />
-          <Pressable onPress={applyListingText} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
-            <Text style={styles.secondaryButtonText}>EXTRAIR DO ANÚNCIO</Text>
+          <Pressable accessibilityRole="button" onPress={pasteAndExtract} style={({ pressed }) => [styles.calculateButton, pressed && styles.pressed]}>
+            <Text style={styles.calculateText}>COLAR ANÚNCIO E PREENCHER TUDO</Text>
           </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => applyListingText()} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
+            <Text style={styles.secondaryButtonText}>EXTRAIR DO TEXTO ACIMA</Text>
+          </Pressable>
+          {stockVehicles.length ? (
+            <>
+              <Text style={styles.label}>Ou importe do seu estoque (sem digitar)</Text>
+              <View style={styles.chipRow}>
+                {stockVehicles.slice(0, 12).map((vehicle) => (
+                  <Pressable accessibilityRole="button" key={vehicle.id} onPress={() => importFromStock(vehicle)} style={styles.chip}>
+                    <Text style={styles.chipText}>{vehicle.make} {vehicle.model} {vehicle.modelYear}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
           <Text style={styles.label}>Categoria para estimar os custos</Text>
           <View style={styles.chipRow}>
             {CATEGORIES.map((item) => (
@@ -460,13 +510,15 @@ export default function EvaluateScreen() {
 
         <Text style={styles.footer}>INVESTIGACAR · FERRAMENTA EM DESENVOLVIMENTO</Text>
       </ScrollView>
+      </KeyboardAvoidingView>
+      <FeedbackToast message={error || autofillNotice} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
-  container: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 },
+  container: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 120 },
   back: { alignSelf: "flex-start", paddingVertical: 10, paddingHorizontal: 4 },
   backText: { color: C.accent, fontSize: 14, fontWeight: "700" },
   header: { marginBottom: 22, marginTop: 8 },

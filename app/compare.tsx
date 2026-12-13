@@ -1,7 +1,12 @@
-import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Clipboard from "expo-clipboard";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { FeedbackToast } from "../src/components/ui";
+import { buildOwnershipCostAutofill, parseVehicleListingText } from "../src/domain/autofill/vehicle-autofill";
+import type { StockVehicle } from "../src/domain/inventory/vehicle-stock";
 import { compareVehicles, type ComparisonMetric, type VehicleComparisonCandidate } from "../src/domain/valuation/vehicle-comparison";
 import type { OwnershipCostInput } from "../src/domain/ownership/cost-calculator";
 import { parseBrazilianNumber } from "../src/domain/numbers/parse-brazilian-number";
@@ -35,10 +40,15 @@ function MetricCard({title,metric,format="money"}:{title:string;metric:Compariso
 function Field({label,value,onChange,placeholder,numeric=false,hint}:{label:string;value:string;onChange:(v:string)=>void;placeholder:string;numeric?:boolean;hint?:string}) {
   return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#71839A" keyboardType={numeric?"decimal-pad":"default"} style={styles.input}/>{hint?<Text style={styles.hint}>{hint}</Text>:null}</View>;
 }
-function VehicleCard({title,data,onChange}:{title:string;data:VehicleFormData;onChange:(key:keyof VehicleFormData,value:string)=>void}) {
+function VehicleCard({title,data,onChange,stock,onImport,onAutofill,onPaste}:{title:string;data:VehicleFormData;onChange:(key:keyof VehicleFormData,value:string)=>void;stock:StockVehicle[];onImport:(v:StockVehicle)=>void;onAutofill:()=>void;onPaste:()=>void}) {
   const f=(key:keyof VehicleFormData,label:string,placeholder:string,numeric=false,hint?:string)=><Field label={label} value={data[key]} onChange={v=>onChange(key,v)} placeholder={placeholder} numeric={numeric} hint={hint}/>;
   return <View style={styles.vehicleCard}>
     <Text style={styles.vehicleHeading}>{title}</Text>
+    <View style={styles.chipRow}>
+      <Pressable accessibilityRole="button" style={styles.chip} onPress={onPaste}><Text style={styles.chipText}>Colar anúncio</Text></Pressable>
+      <Pressable accessibilityRole="button" style={styles.chip} onPress={onAutofill}><Text style={styles.chipText}>Preencher custos</Text></Pressable>
+    </View>
+    {stock.length ? <View style={styles.chipRow}>{stock.slice(0,10).map(v=><Pressable accessibilityRole="button" key={v.id} style={styles.chip} onPress={()=>onImport(v)}><Text style={styles.chipText}>{v.make} {v.model} {v.modelYear}</Text></Pressable>)}</View> : null}
     {f("make","Marca","Ex.: Honda")}{f("model","Modelo e versão","Ex.: Civic EXL")}{f("year","Ano-modelo","Ex.: 2020",true)}
     <View style={styles.subsection}><Text style={styles.subheading}>PREÇO DE COMPRA</Text><Text style={styles.hint}>Opcional. Se informar um dos valores, informe os dois. A referência é manual, não é consulta FIPE.</Text>
       {f("price","Preço anunciado (R$)","Ex.: 98.000",true)}{f("reference","Referência de preço (R$)","Ex.: 100.000",true)}
@@ -96,6 +106,44 @@ export default function CompareScreen() {
   const [a,setA]=useState<VehicleFormData>(emptyVehicle);
   const [b,setB]=useState<VehicleFormData>(emptyVehicle);
   const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [stock,setStock]=useState<StockVehicle[]>([]);
+  useFocusEffect(useCallback(()=>{ let active=true; AsyncStorage.getItem("investigacar.stock.v1").then(raw=>{ if(active&&raw) setStock((JSON.parse(raw) as {vehicles?:StockVehicle[]}).vehicles??[]); }).catch(()=>undefined); return ()=>{active=false;}; },[]));
+  const fmt=(n:number)=>n.toLocaleString("pt-BR",{maximumFractionDigits:2});
+  const importVehicle=(which:"a"|"b",v:StockVehicle)=>{
+    const setter=which==="a"?setA:setB;
+    setter(prev=>({...prev,make:v.make,model:v.model,year:String(v.modelYear),price:fmt(v.askingPrice),reference:v.fipePrice?fmt(v.fipePrice):prev.reference}));
+    setNotice(`Veículo ${which.toUpperCase()} importado do estoque: ${v.make} ${v.model}.`); setResult(null); setError("");
+  };
+  const autofillCosts=(which:"a"|"b")=>{
+    const data=which==="a"?a:b; const setter=which==="a"?setA:setB;
+    try{
+      const priceText=data.reference.trim()||data.price.trim();
+      if(!priceText||!data.year.trim()) throw new Error(`Veículo ${which.toUpperCase()}: informe preço e ano (ou importe do estoque) antes de preencher custos.`);
+      const category=parseVehicleListingText(`${data.make} ${data.model}`).category??"hatch_sedan";
+      const fill=buildOwnershipCostAutofill({vehiclePrice:parseBrazilianNumber(priceText),category,modelYear:parseBrazilianNumber(data.year)});
+      setter(prev=>({...prev,
+        annualKm:prev.annualKm||fmt(fill.values.annualDistanceKm),
+        consumption:prev.consumption||fmt(fill.values.fuelConsumptionKmPerLiter),
+        fuelPrice:prev.fuelPrice||fmt(fill.values.fuelPricePerLiter),
+        insurance:prev.insurance||fmt(fill.values.monthlyInsurance),
+        ipva:prev.ipva||fmt(fill.values.annualIpva),
+        maintenance:prev.maintenance||fmt(fill.values.annualMaintenance),
+        licensing:prev.licensing||fmt(fill.values.annualLicensing),
+        depreciation:prev.depreciation||fmt(fill.values.annualDepreciation),
+      }));
+      setNotice(`Custos do veículo ${which.toUpperCase()} estimados e editáveis. Nada digitado foi alterado.`); setError("");
+    }catch(cause){ setError(cause instanceof Error?cause.message:"Não foi possível preencher os custos."); }
+  };
+  const pasteListing=async(which:"a"|"b")=>{
+    try{
+      const text=await Clipboard.getStringAsync();
+      if(!text.trim()){ setNotice("A área de transferência está vazia. Copie o anúncio e tente de novo."); return; }
+      const p=parseVehicleListingText(text); const setter=which==="a"?setA:setB;
+      setter(prev=>({...prev,make:p.make??prev.make,model:p.model??prev.model,year:p.modelYear?String(p.modelYear):prev.year,price:p.askingPrice?fmt(p.askingPrice):prev.price,reference:p.fipePrice?fmt(p.fipePrice):prev.reference}));
+      setNotice(p.make||p.model?`Anúncio colado no veículo ${which.toUpperCase()}. Confira e preencha os custos.`:"Colei o texto, mas não reconheci o veículo.");
+    }catch{ setNotice("Não consegui acessar a área de transferência."); }
+  };
   const [result,setResult]=useState<ReturnType<typeof compareVehicles>|null>(null);
   const ready=useMemo(()=>[a.make,a.model,a.year,b.make,b.model,b.year].every(v=>v.trim()),[a.make,a.model,a.year,b.make,b.model,b.year]);
   const update=(which:"a"|"b",key:keyof VehicleFormData,value:string)=>{
@@ -107,14 +155,15 @@ export default function CompareScreen() {
     try{setResult(compareVehicles(buildCandidate("A",a),buildCandidate("B",b)));}
     catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível comparar os veículos.");}
   }
-  return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+  return <SafeAreaView style={styles.safe}><KeyboardAvoidingView behavior={Platform.OS==="ios"?"padding":undefined} style={{flex:1}}><ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
     <Pressable onPress={()=>router.back()} style={styles.back}><Text style={styles.backText}>‹  Voltar</Text></Pressable>
     <Text style={styles.eyebrow}>COMPARAÇÃO INTELIGENTE</Text><Text style={styles.title}>Dois veículos. Uma decisão mais clara.</Text>
-    <Text style={styles.subtitle}>Compare preço, referência e custo estimado de uso. Preencha os custos de ambos para habilitar essa dimensão. Todos os valores são informados por você.</Text>
-    <VehicleCard title="VEÍCULO A" data={a} onChange={(key,value)=>update("a",key,value)}/>
-    <VehicleCard title="VEÍCULO B" data={b} onChange={(key,value)=>update("b",key,value)}/>
+    <Text style={styles.subtitle}>Importe do estoque ou cole o anúncio de cada veículo, preencha os custos com um toque e compare. Sem redigitar.</Text>
+    <VehicleCard title="VEÍCULO A" data={a} onChange={(key,value)=>update("a",key,value)} stock={stock} onImport={v=>importVehicle("a",v)} onAutofill={()=>autofillCosts("a")} onPaste={()=>pasteListing("a")}/>
+    <VehicleCard title="VEÍCULO B" data={b} onChange={(key,value)=>update("b",key,value)} stock={stock} onImport={v=>importVehicle("b",v)} onAutofill={()=>autofillCosts("b")} onPaste={()=>pasteListing("b")}/>
     {error?<Text style={styles.error}>{error}</Text>:null}
-    <Pressable onPress={calculate} disabled={!ready} style={({pressed})=>[styles.button,(!ready||pressed)&&styles.buttonMuted]}><Text style={styles.buttonText}>COMPARAR VEÍCULOS</Text></Pressable>
+    {!ready?<Text style={styles.hint}>Para comparar, cada veículo precisa de marca, modelo e ano — importe do estoque ou cole o anúncio.</Text>:null}
+    <Pressable accessibilityRole="button" onPress={calculate} disabled={!ready} style={({pressed})=>[styles.button,(!ready||pressed)&&styles.buttonMuted]}><Text style={styles.buttonText}>COMPARAR VEÍCULOS</Text></Pressable>
     {result?<View style={styles.resultCard}>
       <Text style={styles.resultEyebrow}>RESULTADO COMPARATIVO</Text>
       <Text style={styles.resultTitle}>{result.first.vehicle.make} {result.first.vehicle.model} × {result.second.vehicle.make} {result.second.vehicle.model}</Text>
@@ -141,13 +190,14 @@ export default function CompareScreen() {
       {result.limitations.map((item,index)=><Text key={index} style={styles.limitation}>• {item}</Text>)}
     </View>:null}
     <Text style={styles.footer}>INVESTIGACAR · COMPARAÇÃO EM DESENVOLVIMENTO</Text>
-  </ScrollView></SafeAreaView>;
+  </ScrollView></KeyboardAvoidingView><FeedbackToast message={error||notice}/></SafeAreaView>;
 }
 
 const styles=StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},container:{width:"100%",maxWidth:760,alignSelf:"center",paddingHorizontal:20,paddingTop:12,paddingBottom:48},
+ safe:{flex:1,backgroundColor:C.bg},container:{width:"100%",maxWidth:760,alignSelf:"center",paddingHorizontal:20,paddingTop:12,paddingBottom:120},
  back:{alignSelf:"flex-start",paddingVertical:10,paddingHorizontal:4},backText:{color:C.accent,fontSize:14,fontWeight:"700"},
  eyebrow:{color:C.accent,fontSize:10,fontWeight:"900",letterSpacing:1.6,marginTop:8},title:{color:C.text,fontSize:29,lineHeight:36,fontWeight:"800",marginTop:8},subtitle:{color:C.muted,fontSize:12,lineHeight:19,marginTop:9,marginBottom:20},
+ chipRow:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:10},chip:{borderWidth:1,borderColor:C.line,borderRadius:999,paddingHorizontal:12,paddingVertical:10,backgroundColor:C.panel2},chipText:{color:C.text,fontSize:11,fontWeight:"800"},
  vehicleCard:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:17,padding:16,marginBottom:13},vehicleHeading:{color:C.accent,fontSize:10,fontWeight:"900",letterSpacing:1.3,marginBottom:4},
  subsection:{borderTopWidth:1,borderTopColor:C.line,marginTop:18,paddingTop:14},subheading:{color:C.accent,fontSize:9,fontWeight:"900",letterSpacing:1.2,marginBottom:5},
  field:{marginTop:12},label:{color:"#C7D2DF",fontSize:11,fontWeight:"700",marginBottom:7},input:{backgroundColor:"#0A1320",borderWidth:1,borderColor:C.line,borderRadius:11,paddingHorizontal:13,paddingVertical:12,color:C.text,fontSize:14},hint:{color:C.muted,fontSize:10,lineHeight:15,marginTop:6},

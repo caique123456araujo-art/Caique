@@ -1,19 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Clipboard from 'expo-clipboard';
 import * as Notifications from 'expo-notifications';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { FeedbackToast } from '../src/components/ui';
 import {
   addDaysToDateString,
   appendLeadHistory,
@@ -24,8 +27,7 @@ import {
   LEAD_STAGE_LABELS,
   normalizeBrazilianPhone,
   parseBrazilianDate,
-  parseLeadsBackup,
-  serializeLeadsBackup,
+  parseLeadText,
   sortLeadsByUrgency,
   summarizeLeads,
   toLocalDateString,
@@ -81,6 +83,9 @@ export default function LeadsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ vehicleId?: string }>();
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [showForm, setShowForm] = useState(Boolean(params.vehicleId));
+  const scrollRef = useRef<ScrollView>(null);
   const [vehicles, setVehicles] = useState<StockVehicle[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
 
@@ -97,34 +102,50 @@ export default function LeadsScreen() {
 
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<LeadStage | 'all' | 'open'>('open');
-  const [backupText, setBackupText] = useState('');
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    Promise.all([
-      AsyncStorage.getItem(STOCK_STORAGE_KEY),
-      AsyncStorage.getItem(LEADS_STORAGE_KEY),
-    ])
-      .then(([stockRaw, leadsRaw]) => {
-        if (stockRaw) {
-          const stock = JSON.parse(stockRaw) as { vehicles?: StockVehicle[] };
-          setVehicles(stock.vehicles ?? []);
-        }
-        if (leadsRaw) {
-          const stored = JSON.parse(leadsRaw) as { leads?: Lead[] };
-          setLeads(stored.leads ?? []);
-        }
-      })
-      .catch(() => setMessage('Não consegui ler os leads salvos neste aparelho.'))
-      .finally(() => setLoaded(true));
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      Promise.all([
+        AsyncStorage.getItem(STOCK_STORAGE_KEY),
+        AsyncStorage.getItem(LEADS_STORAGE_KEY),
+      ])
+        .then(([stockRaw, leadsRaw]) => {
+          if (!active) return;
+          if (stockRaw) {
+            const stock = JSON.parse(stockRaw) as { vehicles?: StockVehicle[] };
+            setVehicles(Array.isArray(stock.vehicles) ? stock.vehicles : []);
+          }
+          if (leadsRaw) {
+            const stored = JSON.parse(leadsRaw) as { leads?: Lead[] };
+            setLeads(Array.isArray(stored.leads) ? stored.leads : []);
+            if (!stored.leads?.length) setShowForm(true);
+          } else {
+            setShowForm(true);
+          }
+          if (params.vehicleId) {
+            setVehicleId(params.vehicleId);
+            setShowForm(true);
+          }
+          setLoadError(false);
+          setLoaded(true);
+        })
+        .catch(() => {
+          if (!active) return;
+          setLoadError(true);
+          setMessage('Não consegui ler os leads salvos. Nada será apagado; reabra o app para tentar de novo.');
+        });
+      return () => { active = false; };
+    }, [params.vehicleId]),
+  );
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || loadError) return;
     AsyncStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify({ leads })).catch(() =>
       setMessage('Não consegui salvar neste aparelho. Exporte um backup.'),
     );
-  }, [loaded, leads]);
+  }, [loaded, loadError, leads]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -179,6 +200,31 @@ export default function LeadsScreen() {
     setEditingId(undefined);
   }
 
+  async function pasteLeadText() {
+    try {
+      const text = await Clipboard.getStringAsync();
+      if (!text.trim()) {
+        setMessage('A área de transferência está vazia. Copie a conversa ou os dados do lead.');
+        return;
+      }
+      const parsed = parseLeadText(text);
+      if (parsed.name) setName(parsed.name);
+      if (parsed.phone) setPhone(parsed.phone);
+      if (parsed.vehicleHint) {
+        const hint = parsed.vehicleHint.toLocaleLowerCase('pt-BR');
+        const match = vehicles.find((vehicle) =>
+          hint.includes(vehicle.make.toLocaleLowerCase('pt-BR')) ||
+          hint.includes(vehicle.model.toLocaleLowerCase('pt-BR').split(' ')[0]),
+        );
+        if (match) setVehicleId(match.id);
+        setNotes((current) => current || `Interesse citado: ${parsed.vehicleHint}`);
+      }
+      setMessage(parsed.name || parsed.phone ? 'Dados colados e preenchidos. Confira e salve.' : 'Colei o texto, mas não reconheci nome ou telefone.');
+    } catch {
+      setMessage('Não consegui acessar a área de transferência.');
+    }
+  }
+
   async function saveLead() {
     try {
       if (!name.trim()) throw new Error('Informe o nome do lead.');
@@ -188,6 +234,13 @@ export default function LeadsScreen() {
       const parsedDate = followUpDate.trim() ? parseBrazilianDate(followUpDate) : undefined;
       if (followUpDate.trim() && !parsedDate) {
         throw new Error('Data de follow-up inválida. Use DD/MM/AAAA.');
+      }
+      const normalizedPhone = normalizeBrazilianPhone(phone);
+      const duplicate = normalizedPhone
+        ? leads.find((lead) => lead.id !== editingId && normalizeBrazilianPhone(lead.phone) === normalizedPhone)
+        : undefined;
+      if (duplicate) {
+        throw new Error(`Já existe um lead com esse telefone: ${duplicate.name}. Edite o lead existente para não duplicar.`);
       }
       const now = new Date().toISOString();
       const existing = leads.find((lead) => lead.id === editingId);
@@ -218,7 +271,12 @@ export default function LeadsScreen() {
         existing ? current.map((item) => (item.id === savedLead.id ? savedLead : item)) : [savedLead, ...current],
       );
       clearForm();
-      setMessage(existing ? 'Lead atualizado.' : 'Lead salvo neste aparelho.');
+      setShowForm(false);
+      setMessage(
+        parsedDate && parsedDate > toLocalDateString(new Date()) && !notificationId
+          ? 'Lead salvo, mas a notificação não foi agendada. Confira a permissão de notificações.'
+          : existing ? 'Lead atualizado.' : 'Lead salvo e follow-up agendado.',
+      );
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Não consegui salvar o lead.');
     }
@@ -234,7 +292,9 @@ export default function LeadsScreen() {
     setNextAction(lead.nextAction ?? '');
     setFollowUpDate(lead.nextFollowUpDate ? formatBrazilianDate(lead.nextFollowUpDate) : '');
     setNotes(lead.notes ?? '');
-    setMessage('Editando lead. Altere e toque em salvar.');
+    setShowForm(true);
+    setMessage(`Editando ${lead.name}. Altere e toque em salvar.`);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: true }));
   }
 
   async function updateLead(lead: Lead, changes: Partial<Lead>, historyText?: string) {
@@ -272,7 +332,7 @@ export default function LeadsScreen() {
       setMessage('Esse lead não tem telefone válido para WhatsApp.');
       return;
     }
-    await Linking.openURL(link);
+    try { await Linking.openURL(link); } catch { setMessage('Não consegui abrir o WhatsApp neste aparelho.'); }
   }
 
   async function callLead(lead: Lead) {
@@ -281,7 +341,7 @@ export default function LeadsScreen() {
       setMessage('Esse lead não tem telefone válido para ligar.');
       return;
     }
-    await Linking.openURL(`tel:+${normalized}`);
+    try { await Linking.openURL(`tel:+${normalized}`); } catch { setMessage('Não consegui iniciar a ligação.'); }
   }
 
   function deleteLead(lead: Lead) {
@@ -297,32 +357,19 @@ export default function LeadsScreen() {
     setMessage('Lead excluído.');
   }
 
-  async function exportBackup() {
-    const text = serializeLeadsBackup(leads, new Date().toISOString());
-    setBackupText(text);
-    await Share.share({ title: 'Backup de leads InvestigaCar', message: text });
-  }
-
-  function importBackup() {
-    try {
-      const backup = parseLeadsBackup(backupText);
-      setLeads(backup.leads);
-      setMessage(`Backup importado: ${backup.leads.length} lead(s).`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Não consegui importar o backup.');
-    }
-  }
-
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.eyebrow}>LEADS E FOLLOW-UP</Text>
       <Text style={styles.title}>Quem chamar hoje</Text>
       <Text style={styles.subtitle}>
-        Funil simples salvo neste aparelho, sem servidor e sem custo. Vencidos aparecem
-        primeiro para nenhuma negociação esfriar.
+        Vencidos primeiro, ação em um toque e nenhum lead esfriando sem você saber.
       </Text>
 
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => { clearForm(); setShowForm(true); }}>
+        <Text style={styles.primaryButtonText}>+ Novo lead colando conversa</Text>
+      </Pressable>
 
       <View style={styles.summaryRow}>
         <View style={styles.summaryCard}>
@@ -349,87 +396,17 @@ export default function LeadsScreen() {
       ) : null}
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{editingId ? 'Editar lead' : 'Novo lead'}</Text>
-        <Text style={styles.label}>Nome</Text>
-        <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Nome do interessado" />
-        <Text style={styles.label}>WhatsApp / telefone</Text>
-        <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="(11) 99999-9999" />
-
-        <Text style={styles.label}>Veículo de interesse</Text>
-        <View style={styles.chips}>
-          <Pressable style={[styles.chip, !vehicleId && styles.chipActive]} onPress={() => setVehicleId(undefined)}>
-            <Text style={[styles.chipText, !vehicleId && styles.chipTextActive]}>Sem veículo</Text>
-          </Pressable>
-          {vehicles.map((vehicle) => (
-            <Pressable
-              key={vehicle.id}
-              style={[styles.chip, vehicleId === vehicle.id && styles.chipActive]}
-              onPress={() => setVehicleId(vehicle.id)}
-            >
-              <Text style={[styles.chipText, vehicleId === vehicle.id && styles.chipTextActive]}>
-                {vehicle.make} {vehicle.model} {vehicle.modelYear}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        {vehicles.length === 0 ? (
-          <Text style={styles.help}>Cadastre veículos no estoque para vincular leads a eles.</Text>
-        ) : null}
-
-        <Text style={styles.label}>Origem</Text>
-        <View style={styles.chips}>
-          {SOURCES.map((item) => (
-            <Pressable key={item} style={[styles.chip, source === item && styles.chipActive]} onPress={() => setSource(item)}>
-              <Text style={[styles.chipText, source === item && styles.chipTextActive]}>{item}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.label}>Etapa</Text>
-        <View style={styles.chips}>
-          {STAGES.map((item) => (
-            <Pressable key={item} style={[styles.chip, stage === item && styles.chipActive]} onPress={() => setStage(item)}>
-              <Text style={[styles.chipText, stage === item && styles.chipTextActive]}>{LEAD_STAGE_LABELS[item]}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.label}>Próxima ação</Text>
-        <TextInput style={styles.input} value={nextAction} onChangeText={setNextAction} placeholder="Enviar fotos, passar proposta, agendar visita..." />
-        <Text style={styles.label}>Follow-up em</Text>
-        <TextInput style={styles.input} value={followUpDate} onChangeText={setFollowUpDate} placeholder="DD/MM/AAAA" keyboardType="numeric" />
-        <View style={styles.chips}>
-          <Pressable style={styles.chip} onPress={() => setQuickFollowUp(0)}><Text style={styles.chipText}>Hoje</Text></Pressable>
-          <Pressable style={styles.chip} onPress={() => setQuickFollowUp(1)}><Text style={styles.chipText}>Amanhã</Text></Pressable>
-          <Pressable style={styles.chip} onPress={() => setQuickFollowUp(3)}><Text style={styles.chipText}>Em 3 dias</Text></Pressable>
-          <Pressable style={styles.chip} onPress={() => setQuickFollowUp(7)}><Text style={styles.chipText}>Em 7 dias</Text></Pressable>
-        </View>
-
-        <Text style={styles.label}>Observações</Text>
-        <TextInput style={[styles.input, styles.multiline]} value={notes} onChangeText={setNotes} placeholder="Quer financiar, tem troca, pediu desconto..." multiline />
-
-        <Pressable style={styles.primaryButton} onPress={saveLead}>
-          <Text style={styles.primaryButtonText}>{editingId ? 'Salvar alterações' : 'Salvar lead'}</Text>
-        </Pressable>
-        {editingId ? (
-          <Pressable style={styles.secondaryButton} onPress={clearForm}>
-            <Text style={styles.secondaryButtonText}>Cancelar edição</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={styles.card}>
         <Text style={styles.cardTitle}>Funil ({leads.length})</Text>
         <TextInput style={styles.input} value={query} onChangeText={setQuery} placeholder="Buscar nome, telefone, veículo..." />
         <View style={styles.chips}>
-          <Pressable style={[styles.chip, stageFilter === 'open' && styles.chipActive]} onPress={() => setStageFilter('open')}>
+          <Pressable accessibilityRole="button" style={[styles.chip, stageFilter === 'open' && styles.chipActive]} onPress={() => setStageFilter('open')}>
             <Text style={[styles.chipText, stageFilter === 'open' && styles.chipTextActive]}>Abertos</Text>
           </Pressable>
-          <Pressable style={[styles.chip, stageFilter === 'all' && styles.chipActive]} onPress={() => setStageFilter('all')}>
+          <Pressable accessibilityRole="button" style={[styles.chip, stageFilter === 'all' && styles.chipActive]} onPress={() => setStageFilter('all')}>
             <Text style={[styles.chipText, stageFilter === 'all' && styles.chipTextActive]}>Todos</Text>
           </Pressable>
           {STAGES.map((item) => (
-            <Pressable key={item} style={[styles.chip, stageFilter === item && styles.chipActive]} onPress={() => setStageFilter(item)}>
+            <Pressable accessibilityRole="button" key={item} style={[styles.chip, stageFilter === item && styles.chipActive]} onPress={() => setStageFilter(item)}>
               <Text style={[styles.chipText, stageFilter === item && styles.chipTextActive]}>{LEAD_STAGE_LABELS[item]}</Text>
             </Pressable>
           ))}
@@ -437,7 +414,7 @@ export default function LeadsScreen() {
 
         {!loaded ? <Text style={styles.help}>Carregando leads...</Text> : null}
         {loaded && visibleLeads.length === 0 ? (
-          <Text style={styles.help}>Nenhum lead aqui. Cadastre o primeiro interessado acima.</Text>
+          <Text style={styles.help}>Nenhum lead aqui. Toque em + Novo lead e cole a conversa para preencher.</Text>
         ) : null}
 
         {visibleLeads.map((lead) => {
@@ -472,21 +449,21 @@ export default function LeadsScreen() {
 
               <View style={styles.chips}>
                 {STAGES.filter((item) => item !== lead.stage).map((item) => (
-                  <Pressable key={item} style={styles.chip} onPress={() => updateLead(lead, { stage: item })}>
+                  <Pressable accessibilityRole="button" key={item} style={styles.chip} onPress={() => updateLead(lead, { stage: item })}>
                     <Text style={styles.chipText}>{LEAD_STAGE_LABELS[item]}</Text>
                   </Pressable>
                 ))}
               </View>
 
               <View style={styles.row}>
-                <Pressable style={[styles.whatsappButton, styles.half]} onPress={() => openWhatsApp(lead)}>
+                <Pressable accessibilityRole="button" style={[styles.whatsappButton, styles.half]} onPress={() => openWhatsApp(lead)}>
                   <Text style={styles.primaryButtonText}>WhatsApp</Text>
                 </Pressable>
-                <Pressable style={[styles.secondaryButton, styles.half]} onPress={() => callLead(lead)}>
+                <Pressable accessibilityRole="button" style={[styles.secondaryButton, styles.half]} onPress={() => callLead(lead)}>
                   <Text style={styles.secondaryButtonText}>Ligar</Text>
                 </Pressable>
               </View>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.secondaryButton}
                 onPress={() =>
                   router.push({
@@ -497,14 +474,14 @@ export default function LeadsScreen() {
               >
                 <Text style={styles.secondaryButtonText}>Gerar proposta para este lead</Text>
               </Pressable>
-              <Pressable style={styles.secondaryButton} onPress={() => markContacted(lead)}>
+              <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => markContacted(lead)}>
                 <Text style={styles.secondaryButtonText}>Registrar contato e reagendar +2 dias</Text>
               </Pressable>
               <View style={styles.row}>
-                <Pressable style={[styles.secondaryButton, styles.half]} onPress={() => editLead(lead)}>
+                <Pressable accessibilityRole="button" style={[styles.secondaryButton, styles.half]} onPress={() => editLead(lead)}>
                   <Text style={styles.secondaryButtonText}>Editar</Text>
                 </Pressable>
-                <Pressable style={[styles.dangerButton, styles.half]} onPress={() => deleteLead(lead)}>
+                <Pressable accessibilityRole="button" style={[styles.dangerButton, styles.half]} onPress={() => deleteLead(lead)}>
                   <Text style={styles.dangerButtonText}>
                     {confirmDeleteId === lead.id ? 'Confirmar exclusão' : 'Excluir'}
                   </Text>
@@ -515,61 +492,136 @@ export default function LeadsScreen() {
         })}
       </View>
 
+
+      {showForm ? (
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Backup dos leads</Text>
-        <Text style={styles.help}>Exporte para guardar ou trocar de aparelho. Para importar, cole o backup e toque em importar.</Text>
-        <TextInput style={[styles.input, styles.backupInput]} value={backupText} onChangeText={setBackupText} placeholder="Backup em texto aparecerá aqui" multiline />
-        <Pressable style={styles.secondaryButton} onPress={exportBackup}>
-          <Text style={styles.secondaryButtonText}>Exportar backup</Text>
+        <Text style={styles.cardTitle}>{editingId ? 'Editar lead' : 'Novo lead'}</Text>
+        <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={pasteLeadText}>
+          <Text style={styles.primaryButtonText}>Colar conversa e preencher</Text>
         </Pressable>
-        <Pressable style={styles.secondaryButton} onPress={importBackup}>
-          <Text style={styles.secondaryButtonText}>Importar backup colado</Text>
+        <Text style={styles.label}>Nome</Text>
+        <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Nome do interessado" />
+        <Text style={styles.label}>WhatsApp / telefone</Text>
+        <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="(11) 99999-9999" />
+
+        <Text style={styles.label}>Veículo de interesse</Text>
+        <View style={styles.chips}>
+          <Pressable accessibilityRole="button" style={[styles.chip, !vehicleId && styles.chipActive]} onPress={() => setVehicleId(undefined)}>
+            <Text style={[styles.chipText, !vehicleId && styles.chipTextActive]}>Sem veículo</Text>
+          </Pressable>
+          {vehicles.map((vehicle) => (
+            <Pressable accessibilityRole="button"
+              key={vehicle.id}
+              style={[styles.chip, vehicleId === vehicle.id && styles.chipActive]}
+              onPress={() => setVehicleId(vehicle.id)}
+            >
+              <Text style={[styles.chipText, vehicleId === vehicle.id && styles.chipTextActive]}>
+                {vehicle.make} {vehicle.model} {vehicle.modelYear}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {vehicles.length === 0 ? (
+          <Text style={styles.help}>Cadastre veículos no estoque para vincular leads a eles.</Text>
+        ) : null}
+
+        <Text style={styles.label}>Origem</Text>
+        <View style={styles.chips}>
+          {SOURCES.map((item) => (
+            <Pressable accessibilityRole="button" key={item} style={[styles.chip, source === item && styles.chipActive]} onPress={() => setSource(item)}>
+              <Text style={[styles.chipText, source === item && styles.chipTextActive]}>{item}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Etapa</Text>
+        <View style={styles.chips}>
+          {STAGES.map((item) => (
+            <Pressable accessibilityRole="button" key={item} style={[styles.chip, stage === item && styles.chipActive]} onPress={() => setStage(item)}>
+              <Text style={[styles.chipText, stage === item && styles.chipTextActive]}>{LEAD_STAGE_LABELS[item]}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Próxima ação</Text>
+        <TextInput style={styles.input} value={nextAction} onChangeText={setNextAction} placeholder="Enviar fotos, passar proposta, agendar visita..." />
+        <View style={styles.chips}>
+          {['Chamar no WhatsApp', 'Enviar fotos', 'Passar proposta', 'Agendar visita', 'Retomar conversa'].map((item) => (
+            <Pressable accessibilityRole="button" key={item} style={[styles.chip, nextAction === item && styles.chipActive]} onPress={() => setNextAction(item)}>
+              <Text style={[styles.chipText, nextAction === item && styles.chipTextActive]}>{item}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.label}>Follow-up em</Text>
+        <TextInput style={styles.input} value={followUpDate} onChangeText={setFollowUpDate} placeholder="DD/MM/AAAA" keyboardType="numeric" />
+        <View style={styles.chips}>
+          <Pressable accessibilityRole="button" style={styles.chip} onPress={() => setQuickFollowUp(0)}><Text style={styles.chipText}>Hoje</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.chip} onPress={() => setQuickFollowUp(1)}><Text style={styles.chipText}>Amanhã</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.chip} onPress={() => setQuickFollowUp(3)}><Text style={styles.chipText}>Em 3 dias</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.chip} onPress={() => setQuickFollowUp(7)}><Text style={styles.chipText}>Em 7 dias</Text></Pressable>
+        </View>
+
+        <Text style={styles.label}>Observações</Text>
+        <TextInput style={[styles.input, styles.multiline]} value={notes} onChangeText={setNotes} placeholder="Quer financiar, tem troca, pediu desconto..." multiline />
+
+        <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={saveLead}>
+          <Text style={styles.primaryButtonText}>{editingId ? 'Salvar alterações' : 'Salvar lead'}</Text>
         </Pressable>
+        {editingId ? (
+          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={clearForm}>
+            <Text style={styles.secondaryButtonText}>Cancelar edição</Text>
+          </Pressable>
+        ) : null}
       </View>
+
+      ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
+    <FeedbackToast message={message} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F4F7FB' },
-  content: { padding: 20, paddingBottom: 40 },
-  eyebrow: { color: '#2563EB', fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#0F172A', fontSize: 30, fontWeight: '900', marginTop: 6 },
-  subtitle: { color: '#475569', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
-  message: { backgroundColor: '#DBEAFE', color: '#1E3A8A', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
+  screen: { flex: 1, backgroundColor: '#080D16' },
+  content: { padding: 20, paddingBottom: 112 },
+  eyebrow: { color: '#B7F34A', fontWeight: '800', letterSpacing: 1 },
+  title: { color: '#F4F7FB', fontSize: 30, fontWeight: '900', marginTop: 6 },
+  subtitle: { color: '#8FA3B8', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
+  message: { backgroundColor: '#1E3A24', color: '#D9F99D', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
   summaryRow: { flexDirection: 'row', gap: 10, marginBottom: 8 },
-  summaryCard: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
-  summaryNumber: { color: '#0F172A', fontSize: 26, fontWeight: '900' },
-  summaryLabel: { color: '#64748B', fontWeight: '800', marginTop: 2 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 18, marginTop: 16, borderWidth: 1, borderColor: '#E2E8F0' },
-  cardTitle: { color: '#0F172A', fontSize: 21, fontWeight: '900', marginBottom: 8 },
-  label: { color: '#334155', fontWeight: '800', marginTop: 14, marginBottom: 6 },
-  help: { color: '#64748B', lineHeight: 20, marginTop: 6 },
-  input: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#0F172A', fontSize: 16 },
+  summaryCard: { flex: 1, backgroundColor: '#101927', borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#24344A' },
+  summaryNumber: { color: '#F4F7FB', fontSize: 26, fontWeight: '900' },
+  summaryLabel: { color: '#8FA3B8', fontWeight: '800', marginTop: 2 },
+  card: { backgroundColor: '#101927', borderRadius: 18, padding: 18, marginTop: 16, borderWidth: 1, borderColor: '#24344A' },
+  cardTitle: { color: '#F4F7FB', fontSize: 21, fontWeight: '900', marginBottom: 8 },
+  label: { color: '#C7D2E0', fontWeight: '800', marginTop: 14, marginBottom: 6 },
+  help: { color: '#8FA3B8', lineHeight: 20, marginTop: 6 },
+  input: { backgroundColor: '#0C1422', borderWidth: 1, borderColor: '#2B3D55', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#F4F7FB', fontSize: 16 },
   multiline: { minHeight: 76, textAlignVertical: 'top' },
   backupInput: { minHeight: 110, textAlignVertical: 'top', fontSize: 12 },
   row: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  chip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#FFFFFF' },
-  chipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  chipText: { color: '#334155', fontWeight: '800' },
-  chipTextActive: { color: '#FFFFFF' },
-  primaryButton: { backgroundColor: '#2563EB', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 18 },
+  chip: { borderWidth: 1, borderColor: '#2B3D55', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#101927' },
+  chipActive: { backgroundColor: '#B7F34A', borderColor: '#B7F34A' },
+  chipText: { color: '#C7D2E0', fontWeight: '800' },
+  chipTextActive: { color: '#0B1206' },
+  primaryButton: { backgroundColor: '#B7F34A', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 18 },
   whatsappButton: { backgroundColor: '#16A34A', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 12 },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
-  secondaryButton: { borderWidth: 1, borderColor: '#2563EB', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 12, backgroundColor: '#EFF6FF' },
-  secondaryButtonText: { color: '#1D4ED8', fontWeight: '900', textAlign: 'center' },
-  dangerButton: { borderWidth: 1, borderColor: '#FCA5A5', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 12, backgroundColor: '#FEF2F2' },
-  dangerButtonText: { color: '#B91C1C', fontWeight: '900' },
+  primaryButtonText: { color: '#0B1206', fontWeight: '900', fontSize: 16 },
+  secondaryButton: { borderWidth: 1, borderColor: '#B7F34A', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 12, backgroundColor: '#101E33' },
+  secondaryButtonText: { color: '#B7F34A', fontWeight: '900', textAlign: 'center' },
+  dangerButton: { borderWidth: 1, borderColor: '#FCA5A5', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 12, backgroundColor: '#2A1218' },
+  dangerButtonText: { color: '#FDA4AF', fontWeight: '900' },
   lead: { borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 16, marginTop: 16 },
   leadHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  leadName: { flex: 1, color: '#0F172A', fontSize: 19, fontWeight: '900' },
-  badge: { color: '#475569', backgroundColor: '#E2E8F0', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, fontWeight: '900', overflow: 'hidden' },
-  badgeOverdue: { color: '#991B1B', backgroundColor: '#FEE2E2' },
-  badgeToday: { color: '#92400E', backgroundColor: '#FEF3C7' },
-  leadMeta: { color: '#64748B', marginTop: 4 },
-  leadVehicle: { color: '#2563EB', fontWeight: '900', marginTop: 6 },
-  history: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, marginTop: 10 },
-  historyTitle: { color: '#334155', fontWeight: '900' },
+  leadName: { flex: 1, color: '#F4F7FB', fontSize: 19, fontWeight: '900' },
+  badge: { color: '#8FA3B8', backgroundColor: '#162236', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, fontWeight: '900', overflow: 'hidden' },
+  badgeOverdue: { color: '#FDA4AF', backgroundColor: '#3B1720' },
+  badgeToday: { color: '#FCD34D', backgroundColor: '#2A2110' },
+  leadMeta: { color: '#8FA3B8', marginTop: 4 },
+  leadVehicle: { color: '#B7F34A', fontWeight: '900', marginTop: 6 },
+  history: { backgroundColor: '#0C1422', borderRadius: 12, padding: 12, marginTop: 10 },
+  historyTitle: { color: '#C7D2E0', fontWeight: '900' },
 });

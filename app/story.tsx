@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Image,
   Pressable,
   ScrollView,
@@ -13,6 +15,8 @@ import {
   View,
 } from 'react-native';
 import ViewShot from 'react-native-view-shot';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { FeedbackToast } from '../src/components/ui';
 
 import { buildStoryCard } from '../src/domain/inventory/story-card';
 import type { StockVehicle } from '../src/domain/inventory/vehicle-stock';
@@ -77,7 +81,8 @@ export default function StoryScreen() {
   const [loaded, setLoaded] = useState(false);
   const [sharing, setSharing] = useState(false);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    let ok = true;
     Promise.all([
       AsyncStorage.getItem(STOCK_STORAGE_KEY),
       AsyncStorage.getItem(STORY_STORAGE_KEY),
@@ -104,12 +109,12 @@ export default function StoryScreen() {
           if (settings.brand) setBrand(settings.brand);
           if (settings.contactPhone) setContactPhone(settings.contactPhone);
           if (settings.logoUri) setLogoUri(settings.logoUri);
-          if (settings.template) setTemplate(settings.template);
+          if (settings.template && ['dark','light','blue'].includes(settings.template)) setTemplate(settings.template);
         }
       })
-      .catch(() => setMessage('Não consegui ler os dados salvos neste aparelho.'))
-      .finally(() => setLoaded(true));
-  }, [params.vehicleId]);
+      .catch(() => { ok = false; setMessage('Não consegui ler os dados salvos. Nada foi alterado.'); })
+      .finally(() => { if (ok) setLoaded(true); });
+  }, [params.vehicleId]));
 
   useEffect(() => {
     if (!loaded) return;
@@ -127,6 +132,7 @@ export default function StoryScreen() {
   const colors = TEMPLATES[template];
 
   async function pickPhotos() {
+    try {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       setMessage('Permita o acesso às fotos para montar o Story.');
@@ -142,9 +148,11 @@ export default function StoryScreen() {
       setPhotos(result.assets.slice(0, 3).map((asset) => asset.uri));
       setMessage(`${Math.min(result.assets.length, 3)} foto(s) adicionada(s).`);
     }
+    } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   }
 
   async function pickLogo() {
+    try {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       setMessage('Permita o acesso às fotos para escolher a logo.');
@@ -160,6 +168,7 @@ export default function StoryScreen() {
       setLogoUri(result.assets[0].uri);
       setMessage('Logo adicionada.');
     }
+    } catch { setMessage('Não consegui abrir suas fotos agora.'); }
   }
 
   async function shareStory() {
@@ -186,7 +195,9 @@ export default function StoryScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.eyebrow}>GERADOR DE STORY</Text>
       <Text style={styles.title}>Arte pronta pra vender</Text>
       <Text style={styles.subtitle}>
@@ -194,13 +205,12 @@ export default function StoryScreen() {
         aparelho e sem custo.
       </Text>
 
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-
+      
       {loaded && vehicles.length === 0 ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Nenhum veículo no estoque</Text>
           <Text style={styles.help}>Cadastre um veículo primeiro para gerar o Story dele.</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.push('/stock')}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => router.push('/stock')}>
             <Text style={styles.primaryButtonText}>Ir para o estoque</Text>
           </Pressable>
         </View>
@@ -211,7 +221,7 @@ export default function StoryScreen() {
           <Text style={styles.cardTitle}>1. Escolha o veículo</Text>
           <View style={styles.chips}>
             {vehicles.map((item) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={item.id}
                 style={[styles.chip, vehicle?.id === item.id && styles.chipActive]}
                 onPress={() => { setSelectedId(item.id); setPhotos(item.photoUris?.slice(0, 3) ?? []); }}
@@ -225,17 +235,17 @@ export default function StoryScreen() {
 
           <Text style={styles.cardTitle}>2. Fotos e marca</Text>
           <View style={styles.row}>
-            <Pressable style={[styles.secondaryButton, styles.half]} onPress={pickPhotos}>
+            <Pressable accessibilityRole="button" style={[styles.secondaryButton, styles.half]} onPress={pickPhotos}>
               <Text style={styles.secondaryButtonText}>
                 {photos.length ? `Trocar fotos (${photos.length})` : 'Adicionar até 3 fotos'}
               </Text>
             </Pressable>
-            <Pressable style={[styles.secondaryButton, styles.half]} onPress={pickLogo}>
+            <Pressable accessibilityRole="button" style={[styles.secondaryButton, styles.half]} onPress={pickLogo}>
               <Text style={styles.secondaryButtonText}>{logoUri ? 'Trocar logo' : 'Adicionar logo'}</Text>
             </Pressable>
           </View>
           {photos.length ? (
-            <Pressable style={styles.textButton} onPress={() => setPhotos([])}>
+            <Pressable accessibilityRole="button" style={styles.textButton} onPress={() => setPhotos([])}>
               <Text style={styles.textButtonText}>Remover fotos</Text>
             </Pressable>
           ) : null}
@@ -254,7 +264,7 @@ export default function StoryScreen() {
           <Text style={styles.label}>Modelo</Text>
           <View style={styles.chips}>
             {(Object.keys(TEMPLATES) as TemplateId[]).map((item) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={item}
                 style={[styles.chip, template === item && styles.chipActive]}
                 onPress={() => setTemplate(item)}
@@ -348,7 +358,7 @@ export default function StoryScreen() {
             </View>
           </ViewShot>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.shareButton, sharing && styles.disabledButton]}
             onPress={shareStory}
             disabled={sharing}
@@ -364,15 +374,18 @@ export default function StoryScreen() {
         </>
       ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
+    <FeedbackToast message={message} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F4F7FB' },
-  content: { padding: 20, paddingBottom: 40 },
-  eyebrow: { color: '#2563EB', fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#0F172A', fontSize: 30, fontWeight: '900', marginTop: 6 },
-  subtitle: { color: '#475569', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
+  screen: { flex: 1, backgroundColor: '#080D16' },
+  content: { padding: 20, paddingBottom: 120 },
+  eyebrow: { color: '#B7F34A', fontWeight: '800', letterSpacing: 1 },
+  title: { color: '#F4F7FB', fontSize: 30, fontWeight: '900', marginTop: 6 },
+  subtitle: { color: '#8FA3B8', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
   message: {
     backgroundColor: '#DBEAFE',
     color: '#1E3A8A',
@@ -382,24 +395,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#101927',
     borderRadius: 18,
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#24344A',
   },
-  cardTitle: { color: '#0F172A', fontSize: 20, fontWeight: '900', marginTop: 14, marginBottom: 10 },
-  label: { color: '#334155', fontWeight: '800', marginTop: 14, marginBottom: 6 },
-  help: { color: '#64748B', lineHeight: 20, marginTop: 10 },
+  cardTitle: { color: '#F4F7FB', fontSize: 20, fontWeight: '900', marginTop: 14, marginBottom: 10 },
+  label: { color: '#C7D2E0', fontWeight: '800', marginTop: 14, marginBottom: 6 },
+  help: { color: '#8FA3B8', lineHeight: 20, marginTop: 10 },
   input: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#0C1422',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#2B3D55',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    color: '#0F172A',
+    color: '#F4F7FB',
     fontSize: 16,
   },
   row: { flexDirection: 'row', gap: 10 },
@@ -407,17 +420,17 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#2B3D55',
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#FFFFFF',
+    paddingVertical: 11,
+    backgroundColor: '#162236',
   },
-  chipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  chipText: { color: '#334155', fontWeight: '800' },
-  chipTextActive: { color: '#FFFFFF' },
+  chipActive: { backgroundColor: '#B7F34A', borderColor: '#B7F34A' },
+  chipText: { color: '#C7D2E0', fontWeight: '800' },
+  chipTextActive: { color: '#0B1206' },
   primaryButton: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#B7F34A',
     borderRadius: 14,
     padding: 15,
     alignItems: 'center',
@@ -431,19 +444,19 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   disabledButton: { opacity: 0.6 },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
+  primaryButtonText: { color: '#0B1206', fontWeight: '900', fontSize: 16 },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#2563EB',
+    borderColor: '#2B3D55',
     borderRadius: 14,
     padding: 13,
     alignItems: 'center',
-    backgroundColor: '#EFF6FF',
+    backgroundColor: '#162236',
   },
-  secondaryButtonText: { color: '#1D4ED8', fontWeight: '900', textAlign: 'center' },
+  secondaryButtonText: { color: '#F4F7FB', fontWeight: '900', textAlign: 'center' },
   textButton: { alignItems: 'center', padding: 10 },
-  textButtonText: { color: '#B91C1C', fontWeight: '800' },
-  previewTitle: { color: '#0F172A', fontSize: 20, fontWeight: '900', marginBottom: 12 },
+  textButtonText: { color: '#FDA4AF', fontWeight: '800' },
+  previewTitle: { color: '#F4F7FB', fontSize: 20, fontWeight: '900', marginBottom: 12 },
   shot: { width: '100%', maxWidth: 420, alignSelf: 'center', borderRadius: 24, overflow: 'hidden' },
   story: { width: '100%', aspectRatio: 9 / 16, overflow: 'hidden' },
   photoArea: { height: '46%', position: 'relative', backgroundColor: '#27272A' },

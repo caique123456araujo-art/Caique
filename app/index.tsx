@@ -13,6 +13,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { buildDayPanel, type DayPanel } from "../src/domain/dashboard/day-panel";
+import { parseVehicleListingText } from "../src/domain/autofill/vehicle-autofill";
+import { FeedbackToast } from "../src/components/ui";
 import type { Lead } from "../src/domain/crm/leads";
 import {
   DEFAULT_PRICING_BAND_PERCENTS,
@@ -40,6 +42,8 @@ const modules = [
   { icon: "pricetag-outline" as const, title: "Avaliar veículo", desc: "Preço e custo com dados informados", tag: "AVALIAÇÃO", route: "/evaluate" as const },
   { icon: "git-compare-outline" as const, title: "Comparar veículos", desc: "Veja onde cada opção ganha ou perde", tag: "DECISÃO", route: "/compare" as const },
   { icon: "shield-checkmark-outline" as const, title: "Backup único", desc: "Estoque, leads e configurações em um arquivo", tag: "SEGURANÇA", route: "/backup" as const },
+  { icon: "image-outline" as const, title: "Gerar Story", desc: "Arte vertical com foto, FIPE e preço", tag: "DIVULGAÇÃO", route: "/story" as const },
+  { icon: "settings-outline" as const, title: "Ajustes da operação", desc: "Marca, contato, logo e faixas em um só lugar", tag: "CONFIGURAÇÃO", route: "/settings" as const },
 ];
 
 function money(value: number) {
@@ -84,7 +88,7 @@ export default function HomeScreen() {
             buildDayPanel(
               stock.vehicles ?? [],
               leads,
-              stock.pricingBandPercents ?? DEFAULT_PRICING_BAND_PERCENTS,
+              (() => { const p = stock.pricingBandPercents; const ok = p && [p.repasse,p.lojista,p.portal].every(v=>Number.isFinite(v)&&v>=1&&v<=200); return ok ? p : DEFAULT_PRICING_BAND_PERCENTS; })(),
             ),
           );
         })
@@ -98,11 +102,23 @@ export default function HomeScreen() {
   );
 
   function startSearch() {
-    if (!normalized) {
-      setNotice("Digite uma marca ou modelo para começar.");
+    if (!query.trim()) {
+      setNotice("Cole um anúncio ou digite marca e modelo para começar.");
       return;
     }
-    router.push({ pathname: "/evaluate", params: { query: normalized } });
+    const parsed = parseVehicleListingText(query);
+    router.push({
+      pathname: "/evaluate",
+      params: {
+        query: query.trim(),
+        ...(parsed.make ? { make: parsed.make } : {}),
+        ...(parsed.model ? { model: parsed.model } : {}),
+        ...(parsed.modelYear ? { modelYear: String(parsed.modelYear) } : {}),
+        ...(parsed.askingPrice ? { askingPrice: String(parsed.askingPrice) } : {}),
+        ...(parsed.fipePrice ? { referencePrice: String(parsed.fipePrice) } : {}),
+        ...(parsed.category ? { category: parsed.category } : {}),
+      },
+    });
   }
 
   return (
@@ -116,7 +132,7 @@ export default function HomeScreen() {
               <Text style={styles.brandSub}>REPASSE, VENDA E FOLLOW-UP</Text>
             </View>
           </View>
-          <Pressable style={styles.avatar} accessibilityRole="button" accessibilityLabel="Perfil">
+          <Pressable style={styles.avatar} accessibilityRole="button" accessibilityLabel="Abrir ajustes da operação" onPress={() => router.push("/settings")}>
             <Ionicons name="person-outline" size={18} color={C.text} />
           </Pressable>
         </View>
@@ -131,9 +147,9 @@ export default function HomeScreen() {
             <TextInput
               value={query}
               onChangeText={(value) => { setQuery(value); setNotice(""); }}
-              placeholder="Digite a marca ou modelo do veículo"
+              placeholder="Cole um anúncio ou digite marca e modelo"
               placeholderTextColor="#71839A"
-              autoCapitalize="characters"
+              autoCapitalize="sentences"
               returnKeyType="search"
               onSubmitEditing={startSearch}
               style={styles.searchInput}
@@ -143,14 +159,20 @@ export default function HomeScreen() {
               <Ionicons name="arrow-forward" size={20} color={C.bg} />
             </Pressable>
           </View>
-          {notice ? <Text style={styles.notice}>{notice}</Text> : <Text style={styles.helper}>Comece pela marca ou modelo. Sem consulta paga nesta versão.</Text>}
+          {notice ? <Text style={styles.notice}>{notice}</Text> : <Text style={styles.helper}>Cole o anúncio inteiro: marca, modelo, ano, preço e FIPE citada são preenchidos sozinhos.</Text>}
           <View style={styles.heroFoot}>
             <View style={styles.heroStat}><Ionicons name="shield-checkmark-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Fontes identificadas</Text></View>
             <View style={styles.heroStat}><Ionicons name="sparkles-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Análise inteligente</Text></View>
           </View>
         </View>
 
-        <SectionTitle eyebrow="PAINEL DO DIA" title="Sua operação agora" action="DADOS DO APARELHO" />
+        <View style={styles.quickRow}>
+          <Pressable accessibilityRole="button" style={[styles.quick, styles.quickPrimary]} onPress={() => router.push("/stock")}><Text style={styles.quickTextPrimary}>+ Novo veículo</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.quick} onPress={() => router.push("/leads")}><Text style={styles.quickText}>+ Novo lead</Text></Pressable>
+          <Pressable accessibilityRole="button" style={styles.quick} onPress={() => router.push("/catalog")}><Text style={styles.quickText}>Catálogo</Text></Pressable>
+        </View>
+
+        <SectionTitle eyebrow="PAINEL DO DIA" title="Sua operação agora" />
         <View style={styles.panel}>
           {panel ? (
             <>
@@ -203,7 +225,7 @@ export default function HomeScreen() {
           )}
         </View>
 
-        <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" action="VER MÓDULOS" />
+        <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" />
         <View style={styles.grid}>
           {modules.map((item) => (
             <Pressable key={item.title} onPress={() => router.push(item.route)} style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
@@ -232,19 +254,25 @@ export default function HomeScreen() {
           <Text style={styles.footerText}>Projeto em desenvolvimento · Dados demonstrativos não utilizados como consulta real</Text>
         </View>
       </ScrollView>
+      <FeedbackToast message={notice} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
-  container: { width: "100%", maxWidth: 1120, alignSelf: "center", paddingHorizontal: 22, paddingTop: 12, paddingBottom: 48 },
+  container: { width: "100%", maxWidth: 1120, alignSelf: "center", paddingHorizontal: 22, paddingTop: 12, paddingBottom: 120 },
   topbar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 34 },
   brand: { flexDirection: "row", alignItems: "center", gap: 11 },
   brandMark: { width: 39, height: 39, borderRadius: 13, backgroundColor: C.accent, alignItems: "center", justifyContent: "center" },
   brandName: { color: C.text, fontSize: 14, fontWeight: "900", letterSpacing: 1.1 },
   brandSub: { color: C.muted, fontSize: 8, letterSpacing: 1.05, marginTop: 3 },
   avatar: { height: 39, width: 39, borderRadius: 20, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
+  quickRow: { flexDirection: "row", gap: 10, marginBottom: 30 },
+  quick: { flex: 1, minHeight: 50, borderRadius: 15, borderWidth: 1, borderColor: C.line, backgroundColor: C.panel, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  quickPrimary: { backgroundColor: C.accent, borderColor: C.accent },
+  quickText: { color: C.text, fontWeight: "900", textAlign: "center" },
+  quickTextPrimary: { color: C.bg, fontWeight: "900", textAlign: "center" },
   hero: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 26, padding: 24, overflow: "hidden", marginBottom: 36, position: "relative" },
   heroGlow: { position: "absolute", width: 230, height: 230, borderRadius: 120, backgroundColor: "#1C3522", opacity: 0.48, right: -105, top: -115 },
   pill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "#344A36", borderRadius: 30, paddingHorizontal: 11, paddingVertical: 7, backgroundColor: "#17251C" },

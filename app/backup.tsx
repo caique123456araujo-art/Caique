@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import { useFocusEffect } from 'expo-router';
+import * as Sharing from 'expo-sharing';
+import { useCallback, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -9,6 +15,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { FeedbackToast } from '../src/components/ui';
 
 import {
   parseUnifiedBackup,
@@ -55,11 +63,11 @@ export default function BackupScreen() {
     });
   }
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadCounts().catch(() => setMessage('Não consegui ler os dados deste aparelho.'));
-  }, []);
+  }, []));
 
-  async function exportBackup() {
+  async function buildBackupText(): Promise<string> {
     const [stockRaw, leadsRaw, storyRaw] = await Promise.all([
       AsyncStorage.getItem(STOCK_KEY),
       AsyncStorage.getItem(LEADS_KEY),
@@ -98,9 +106,45 @@ export default function BackupScreen() {
         template: story.template ?? 'dark',
       },
     });
-    setBackupText(text);
-    await Share.share({ title: 'Backup único InvestigaCar', message: text });
-    setMessage('Backup único gerado. Guarde esse arquivo/texto fora do celular.');
+    return text;
+  }
+
+  async function exportBackup() {
+    try {
+      const text = await buildBackupText();
+      setBackupText(text);
+      await Share.share({ title: 'Backup único InvestigaCar', message: text });
+      setMessage('Backup único gerado. Guarde fora do celular.');
+    } catch { setMessage('Não consegui gerar o backup agora.'); }
+  }
+
+  async function exportBackupFile() {
+    try {
+      const text = await buildBackupText();
+      setBackupText(text);
+      const uri = `${FileSystem.cacheDirectory}investigacar-backup.json`;
+      await FileSystem.writeAsStringAsync(uri, text);
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Backup único InvestigaCar', UTI: 'public.json' });
+        setMessage('Arquivo investigacar-backup.json gerado. Guarde fora do celular.');
+      } else {
+        setMessage('Compartilhamento de arquivo não disponível; use o backup em texto.');
+      }
+    } catch { setMessage('Não consegui gerar o arquivo de backup.'); }
+  }
+
+  async function importBackupFile() {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain'], copyToCacheDirectory: true });
+      if (result.canceled || !result.assets?.[0]) return;
+      const text = await FileSystem.readAsStringAsync(result.assets[0].uri);
+      const backup = parseUnifiedBackup(text);
+      setBackupText(text);
+      setConfirmImport(true);
+      setMessage(`Arquivo válido: ${backup.stock.vehicles.length} veículo(s) e ${backup.leads.length} lead(s). Toque em Confirmar restauração para substituir os dados atuais.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Não consegui ler esse arquivo de backup.');
+    }
   }
 
   async function importBackup() {
@@ -128,15 +172,16 @@ export default function BackupScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.eyebrow}>BACKUP ÚNICO</Text>
       <Text style={styles.title}>Não perca sua operação</Text>
       <Text style={styles.subtitle}>
         Um arquivo com estoque, faixas de preço, leads, histórico, marca, logo e contato.
         Guarde fora do celular.
       </Text>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-
+      
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Neste aparelho</Text>
         <Text style={styles.help}>{counts.vehicles} veículo(s) no estoque</Text>
@@ -147,15 +192,18 @@ export default function BackupScreen() {
           as fotos originais precisam existir na galeria/nuvem; o texto do backup sozinho
           não carrega os arquivos de imagem.
         </Text>
-        <Pressable style={styles.primaryButton} onPress={exportBackup}>
-          <Text style={styles.primaryButtonText}>Exportar backup único</Text>
+        <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={exportBackupFile}>
+          <Text style={styles.primaryButtonText}>Exportar arquivo .json</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={exportBackup}>
+          <Text style={styles.secondaryButtonText}>Exportar como texto</Text>
         </Pressable>
       </View>
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Restaurar</Text>
         <Text style={styles.help}>
-          Cole o backup único. A importação substitui estoque, leads e configurações atuais
+          Importe o arquivo .json ou cole o texto. A importação substitui estoque, leads e configurações atuais
           deste aparelho, por isso pede confirmação.
         </Text>
         <TextInput
@@ -168,31 +216,37 @@ export default function BackupScreen() {
           placeholder="Cole o backup único aqui"
           multiline
         />
-        <Pressable style={styles.secondaryButton} onPress={importBackup}>
+        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={importBackupFile}>
+          <Text style={styles.secondaryButtonText}>Importar arquivo .json</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={importBackup}>
           <Text style={styles.secondaryButtonText}>
             {confirmImport ? 'Confirmar restauração' : 'Validar e importar'}
           </Text>
         </Pressable>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
+    <FeedbackToast message={message} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F4F7FB' },
-  content: { padding: 20, paddingBottom: 40 },
-  eyebrow: { color: '#2563EB', fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#0F172A', fontSize: 30, fontWeight: '900', marginTop: 6 },
-  subtitle: { color: '#475569', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
-  message: { backgroundColor: '#DBEAFE', color: '#1E3A8A', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0' },
-  cardTitle: { color: '#0F172A', fontSize: 21, fontWeight: '900', marginBottom: 8 },
-  help: { color: '#475569', lineHeight: 21, marginTop: 4 },
-  warning: { color: '#92400E', backgroundColor: '#FEF3C7', borderRadius: 12, padding: 12, lineHeight: 20, marginTop: 14 },
-  input: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#0F172A', fontSize: 14, marginTop: 12 },
+  screen: { flex: 1, backgroundColor: '#080D16' },
+  content: { padding: 20, paddingBottom: 112 },
+  eyebrow: { color: '#B7F34A', fontWeight: '800', letterSpacing: 1 },
+  title: { color: '#F4F7FB', fontSize: 30, fontWeight: '900', marginTop: 6 },
+  subtitle: { color: '#8FA3B8', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
+  message: { backgroundColor: '#1E3A24', color: '#D9F99D', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
+  card: { backgroundColor: '#101927', borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: '#24344A' },
+  cardTitle: { color: '#F4F7FB', fontSize: 21, fontWeight: '900', marginBottom: 8 },
+  help: { color: '#8FA3B8', lineHeight: 21, marginTop: 4 },
+  warning: { color: '#FCD34D', backgroundColor: '#2A2110', borderRadius: 12, padding: 12, lineHeight: 20, marginTop: 14 },
+  input: { backgroundColor: '#0C1422', borderWidth: 1, borderColor: '#2B3D55', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#F4F7FB', fontSize: 14, marginTop: 12 },
   backupInput: { minHeight: 160, textAlignVertical: 'top' },
-  primaryButton: { backgroundColor: '#2563EB', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
-  secondaryButton: { borderWidth: 1, borderColor: '#2563EB', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 12, backgroundColor: '#EFF6FF' },
-  secondaryButtonText: { color: '#1D4ED8', fontWeight: '900' },
+  primaryButton: { backgroundColor: '#B7F34A', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
+  primaryButtonText: { color: '#0B1206', fontWeight: '900', fontSize: 16 },
+  secondaryButton: { borderWidth: 1, borderColor: '#B7F34A', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 12, backgroundColor: '#101E33' },
+  secondaryButtonText: { color: '#B7F34A', fontWeight: '900' },
 });

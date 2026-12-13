@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Linking,
   Pressable,
   ScrollView,
@@ -11,6 +13,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { FeedbackToast } from '../src/components/ui';
 
 import {
   addDaysToDateString,
@@ -41,7 +45,8 @@ function money(value: number): string {
 }
 
 function numberOrZero(value: string): number {
-  return value.trim() ? parseBrazilianNumber(value) : 0;
+  if (!value.trim()) return 0;
+  try { const n = parseBrazilianNumber(value); return Number.isFinite(n) ? n : 0; } catch { return 0; }
 }
 
 export default function ProposalScreen() {
@@ -65,7 +70,7 @@ export default function ProposalScreen() {
   const [notes, setNotes] = useState('');
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     Promise.all([
       AsyncStorage.getItem(STOCK_STORAGE_KEY),
       AsyncStorage.getItem(LEADS_STORAGE_KEY),
@@ -109,7 +114,17 @@ export default function ProposalScreen() {
       })
       .catch(() => setMessage('Não consegui ler os dados salvos neste aparelho.'))
       .finally(() => setLoaded(true));
-  }, [params.vehicleId, params.leadId]);
+  }, [params.vehicleId, params.leadId]));
+
+  useEffect(() => {
+    if (!loaded) return;
+    AsyncStorage.getItem(STORY_STORAGE_KEY)
+      .then((raw) => {
+        const prev = raw ? JSON.parse(raw) : {};
+        return AsyncStorage.setItem(STORY_STORAGE_KEY, JSON.stringify({ ...prev, brand, contactPhone }));
+      })
+      .catch(() => undefined);
+  }, [loaded, brand, contactPhone]);
 
   const vehicle = vehicles.find((item) => item.id === vehicleId);
   const lead = leads.find((item) => item.id === leadId);
@@ -172,7 +187,7 @@ export default function ProposalScreen() {
       setMessage(proposal && 'error' in proposal ? (proposal.error ?? 'Confira os valores da proposta.') : 'Selecione um veículo.');
       return;
     }
-    await Share.share({ title: 'Proposta de veículo', message: proposal.text });
+    try { await Share.share({ title: 'Proposta de veículo', message: proposal.text }); } catch { setMessage('Não consegui abrir o compartilhamento neste aparelho.'); }
   }
 
   async function sendToLeadWhatsApp() {
@@ -185,7 +200,7 @@ export default function ProposalScreen() {
       setMessage('Esse lead não tem telefone válido para WhatsApp.');
       return;
     }
-    await Linking.openURL(link);
+    try { await Linking.openURL(link); } catch { setMessage('Não consegui abrir o WhatsApp neste aparelho.'); }
   }
 
   async function registerInLead() {
@@ -211,13 +226,17 @@ export default function ProposalScreen() {
           )
         : item,
     );
-    setLeads(updatedLeads);
-    await AsyncStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify({ leads: updatedLeads }));
-    setMessage('Proposta registrada no lead, com follow-up em 2 dias.');
+    try {
+      await AsyncStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify({ leads: updatedLeads }));
+      setLeads(updatedLeads);
+      setMessage('Proposta registrada no lead, com follow-up em 2 dias.');
+    } catch { setMessage('Não consegui salvar a proposta no lead.'); }
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.eyebrow}>PROPOSTA</Text>
       <Text style={styles.title}>Proposta pronta pra enviar</Text>
       <Text style={styles.subtitle}>
@@ -225,13 +244,12 @@ export default function ProposalScreen() {
         gerada no aparelho e sem custo.
       </Text>
 
-      {message ? <Text style={styles.message}>{message}</Text> : null}
-
+      
       {loaded && vehicles.length === 0 ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Estoque vazio</Text>
           <Text style={styles.help}>Cadastre um veículo no estoque para montar a proposta.</Text>
-          <Pressable style={styles.primaryButton} onPress={() => router.push('/stock')}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => router.push('/stock')}>
             <Text style={styles.primaryButtonText}>Ir para o estoque</Text>
           </Pressable>
         </View>
@@ -244,7 +262,7 @@ export default function ProposalScreen() {
             <Text style={styles.label}>Veículo</Text>
             <View style={styles.chips}>
               {vehicles.map((item) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={item.id}
                   style={[styles.chip, vehicleId === item.id && styles.chipActive]}
                   onPress={() => selectVehicle(item)}
@@ -258,11 +276,11 @@ export default function ProposalScreen() {
 
             <Text style={styles.label}>Lead (opcional)</Text>
             <View style={styles.chips}>
-              <Pressable style={[styles.chip, !leadId && styles.chipActive]} onPress={() => selectLead(undefined)}>
+              <Pressable accessibilityRole="button" style={[styles.chip, !leadId && styles.chipActive]} onPress={() => selectLead(undefined)}>
                 <Text style={[styles.chipText, !leadId && styles.chipTextActive]}>Sem lead</Text>
               </Pressable>
               {leads.map((item) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={item.id}
                   style={[styles.chip, leadId === item.id && styles.chipActive]}
                   onPress={() => selectLead(item)}
@@ -287,6 +305,14 @@ export default function ProposalScreen() {
                 <TextInput style={styles.input} value={downPayment} onChangeText={setDownPayment} keyboardType="numeric" placeholder="0" />
               </View>
             </View>
+            <Text style={styles.label}>Entrada rápida</Text>
+            <View style={styles.chips}>
+              {[0, 20, 30, 50].map((pct) => (
+                <Pressable accessibilityRole="button" key={pct} style={styles.chip} onPress={() => setDownPayment(String(Math.round(numberOrZero(price) * pct / 100)))}>
+                  <Text style={styles.chipText}>{pct === 0 ? 'Sem entrada' : `${pct}%`}</Text>
+                </Pressable>
+              ))}
+            </View>
             <View style={styles.row}>
               <View style={styles.half}>
                 <Text style={styles.label}>Veículo na troca</Text>
@@ -301,7 +327,7 @@ export default function ProposalScreen() {
             <Text style={styles.label}>Parcelas</Text>
             <View style={styles.chips}>
               {INSTALLMENT_OPTIONS.map((option) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={option}
                   style={[styles.chip, installments === String(option) && styles.chipActive]}
                   onPress={() => setInstallments(String(option))}
@@ -325,6 +351,14 @@ export default function ProposalScreen() {
               </View>
             </View>
 
+            <Text style={styles.label}>Validade rápida</Text>
+            <View style={styles.chips}>
+              {[1, 3, 7, 15].map((days) => (
+                <Pressable accessibilityRole="button" key={days} style={[styles.chip, validityDays === String(days) && styles.chipActive]} onPress={() => setValidityDays(String(days))}>
+                  <Text style={[styles.chipText, validityDays === String(days) && styles.chipTextActive]}>{days} dia{days > 1 ? 's' : ''}</Text>
+                </Pressable>
+              ))}
+            </View>
             <Text style={styles.label}>Nome da loja / marca</Text>
             <TextInput style={styles.input} value={brand} onChangeText={setBrand} placeholder="Sua loja" />
             <Text style={styles.label}>Contato</Text>
@@ -351,15 +385,15 @@ export default function ProposalScreen() {
               </>
             ) : null}
 
-            <Pressable style={styles.shareButton} onPress={shareProposal}>
+            <Pressable accessibilityRole="button" style={styles.shareButton} onPress={shareProposal}>
               <Text style={styles.primaryButtonText}>Compartilhar proposta</Text>
             </Pressable>
             {lead ? (
               <>
-                <Pressable style={styles.whatsappButton} onPress={sendToLeadWhatsApp}>
+                <Pressable accessibilityRole="button" style={styles.whatsappButton} onPress={sendToLeadWhatsApp}>
                   <Text style={styles.primaryButtonText}>Enviar no WhatsApp do lead</Text>
                 </Pressable>
-                <Pressable style={styles.secondaryButton} onPress={registerInLead}>
+                <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={registerInLead}>
                   <Text style={styles.secondaryButtonText}>Registrar proposta no lead</Text>
                 </Pressable>
               </>
@@ -368,39 +402,42 @@ export default function ProposalScreen() {
         </>
       ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
+    <FeedbackToast message={message} />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F4F7FB' },
-  content: { padding: 20, paddingBottom: 40 },
-  eyebrow: { color: '#2563EB', fontWeight: '800', letterSpacing: 1 },
-  title: { color: '#0F172A', fontSize: 30, fontWeight: '900', marginTop: 6 },
-  subtitle: { color: '#475569', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
-  message: { backgroundColor: '#DBEAFE', color: '#1E3A8A', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
-  error: { backgroundColor: '#FEE2E2', color: '#991B1B', padding: 12, borderRadius: 12, fontWeight: '700' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0' },
-  cardTitle: { color: '#0F172A', fontSize: 21, fontWeight: '900', marginBottom: 8 },
-  label: { color: '#334155', fontWeight: '800', marginTop: 14, marginBottom: 6 },
-  help: { color: '#64748B', lineHeight: 20, marginTop: 6 },
-  input: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#0F172A', fontSize: 16 },
+  screen: { flex: 1, backgroundColor: '#080D16' },
+  content: { padding: 20, paddingBottom: 112 },
+  eyebrow: { color: '#B7F34A', fontWeight: '800', letterSpacing: 1 },
+  title: { color: '#F4F7FB', fontSize: 30, fontWeight: '900', marginTop: 6 },
+  subtitle: { color: '#8FA3B8', fontSize: 16, lineHeight: 23, marginTop: 8, marginBottom: 16 },
+  message: { backgroundColor: '#1E3A24', color: '#D9F99D', padding: 12, borderRadius: 12, marginBottom: 16, fontWeight: '700' },
+  error: { backgroundColor: '#3B1720', color: '#FDA4AF', padding: 12, borderRadius: 12, fontWeight: '700' },
+  card: { backgroundColor: '#101927', borderRadius: 18, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: '#24344A' },
+  cardTitle: { color: '#F4F7FB', fontSize: 21, fontWeight: '900', marginBottom: 8 },
+  label: { color: '#C7D2E0', fontWeight: '800', marginTop: 14, marginBottom: 6 },
+  help: { color: '#8FA3B8', lineHeight: 20, marginTop: 6 },
+  input: { backgroundColor: '#0C1422', borderWidth: 1, borderColor: '#2B3D55', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, color: '#F4F7FB', fontSize: 16 },
   multiline: { minHeight: 76, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
   third: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#FFFFFF' },
-  chipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  chipText: { color: '#334155', fontWeight: '800' },
-  chipTextActive: { color: '#FFFFFF' },
-  stats: { backgroundColor: '#F8FAFC', borderRadius: 14, padding: 16, marginBottom: 14 },
-  stat: { color: '#334155', fontWeight: '800', marginVertical: 2 },
+  chip: { borderWidth: 1, borderColor: '#2B3D55', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#101927' },
+  chipActive: { backgroundColor: '#B7F34A', borderColor: '#B7F34A' },
+  chipText: { color: '#C7D2E0', fontWeight: '800' },
+  chipTextActive: { color: '#0B1206' },
+  stats: { backgroundColor: '#0C1422', borderRadius: 14, padding: 16, marginBottom: 14 },
+  stat: { color: '#C7D2E0', fontWeight: '800', marginVertical: 2 },
   bigStat: { color: '#16A34A', fontSize: 28, fontWeight: '900', marginVertical: 6 },
-  preview: { backgroundColor: '#DCFCE7', color: '#14532D', borderRadius: 14, padding: 16, lineHeight: 22, fontSize: 15 },
-  primaryButton: { backgroundColor: '#2563EB', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
-  shareButton: { backgroundColor: '#2563EB', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
+  preview: { backgroundColor: '#123524', color: '#86EFAC', borderRadius: 14, padding: 16, lineHeight: 22, fontSize: 15 },
+  primaryButton: { backgroundColor: '#B7F34A', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
+  shareButton: { backgroundColor: '#B7F34A', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 16 },
   whatsappButton: { backgroundColor: '#16A34A', borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 10 },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16 },
-  secondaryButton: { borderWidth: 1, borderColor: '#2563EB', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 10, backgroundColor: '#EFF6FF' },
-  secondaryButtonText: { color: '#1D4ED8', fontWeight: '900', textAlign: 'center' },
+  primaryButtonText: { color: '#0B1206', fontWeight: '900', fontSize: 16 },
+  secondaryButton: { borderWidth: 1, borderColor: '#B7F34A', borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 10, backgroundColor: '#101E33' },
+  secondaryButtonText: { color: '#B7F34A', fontWeight: '900', textAlign: 'center' },
 });

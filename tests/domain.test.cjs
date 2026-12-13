@@ -610,10 +610,11 @@ test("extracts vehicle data from pasted listing text without inventing a referen
 
   assert.deepEqual(result, {
     make: "Honda",
-    model: "Civic",
+    model: "Civic EXL",
     modelYear: 2020,
     askingPrice: 98900,
     odometerKm: 68500,
+    category: "hatch_sedan",
   });
 });
 
@@ -911,4 +912,42 @@ test("round-trips the unified backup", () => {
   assert.equal(backup.leads.length, 1);
   assert.equal(backup.story.brand, "Caique Veículos");
   assert.throws(() => parseUnifiedBackup("{}"), /inválido/);
+});
+
+
+test("extracts a rich Repasys-style listing without typing", () => {
+  const result = parseVehicleListingText(
+    "BMW 320iA 2.0 TB M Sport A.Flex/M.Sport 4p 2024, 58.000 km, flex, automática, branco. FIPE: R$ 305.638 POR: R$ 230.000. Revisões na CSS, IPVA 2025 pago, manual. (11) 99999-9999",
+    2026,
+  );
+  assert.equal(result.make, "BMW");
+  assert.ok(result.model.startsWith("320i"));
+  assert.equal(result.modelYear, 2024);
+  assert.equal(result.askingPrice, 230000);
+  assert.equal(result.fipePrice, 305638);
+  assert.equal(result.fuel, "Flex");
+  assert.equal(result.transmission, "Automática");
+  assert.equal(result.category, "premium");
+  assert.equal(result.doors, 4);
+  assert.ok(result.notes.includes("IPVA pago"));
+});
+
+const { parseLeadText } = require("../.test-build/domain/crm/leads.js");
+
+test("extracts lead data from pasted WhatsApp text", () => {
+  const result = parseLeadText("Oi, meu nome é Maria Silva. Tenho interesse no BMW 320i 2024. Meu telefone é (11) 99999-9999");
+  assert.equal(result.name, "Maria Silva");
+  assert.ok(result.phone.includes("99999-9999"));
+  assert.ok(result.vehicleHint.includes("BMW"));
+});
+
+test("rejects a backup with invalid percents, status or duplicate ids", () => {
+  const base = JSON.parse(serializeUnifiedBackup({
+    exportedAt: "2026-12-13T12:00:00.000Z",
+    stock: { vehicles: [], pricingBandPercents: { repasse: 80, lojista: 84, portal: 100 }, contactPhone: "" },
+    leads: [],
+    story: { brand: "Loja", contactPhone: "", template: "dark" },
+  }));
+  base.stock.pricingBandPercents.repasse = 999;
+  assert.throws(() => parseUnifiedBackup(JSON.stringify(base)), /faixas/);
 });
