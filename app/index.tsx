@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { buildDayPanel, type DayPanel } from "../src/domain/dashboard/day-panel";
 import { parseVehicleListingText } from "../src/domain/autofill/vehicle-autofill";
@@ -23,15 +24,15 @@ import {
 } from "../src/domain/inventory/vehicle-stock";
 
 const C = {
-  bg: "#080D16",
-  panel: "#101927",
-  panel2: "#142235",
-  line: "#23344A",
-  text: "#F4F7FB",
-  muted: "#8FA1B7",
-  accent: "#B8F36B",
-  accentDark: "#1C2C18",
-  blue: "#76B7FF",
+  bg: "#EEF3F9",
+  panel: "#FFFFFF",
+  panel2: "#F4F8FC",
+  line: "#DCE6F1",
+  text: "#0B1B2E",
+  muted: "#5D7288",
+  accent: "#0B63E5",
+  accentDark: "#EAF3FF",
+  blue: "#0B63E5",
 };
 
 const modules = [
@@ -137,7 +138,7 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.hero}>
+        <LinearGradient colors={["#0B63E5", "#073B8F", "#062A66"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.heroGlow} />
           <View style={styles.pill}><View style={styles.liveDot} /><Text style={styles.pillText}>OPERAÇÃO DE REPASSE E VENDA</Text></View>
           <Text style={styles.heroTitle}>Sua operação,{ "\n" }<Text style={styles.heroAccent}>sob controle.</Text></Text>
@@ -156,7 +157,7 @@ export default function HomeScreen() {
               accessibilityLabel="Marca ou modelo do veículo"
             />
             <Pressable onPress={startSearch} style={styles.searchButton} accessibilityRole="button">
-              <Ionicons name="arrow-forward" size={20} color={C.bg} />
+              <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
             </Pressable>
           </View>
           {notice ? <Text style={styles.notice}>{notice}</Text> : <Text style={styles.helper}>Cole o anúncio inteiro: marca, modelo, ano, preço e FIPE citada são preenchidos sozinhos.</Text>}
@@ -164,7 +165,7 @@ export default function HomeScreen() {
             <View style={styles.heroStat}><Ionicons name="shield-checkmark-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Fontes identificadas</Text></View>
             <View style={styles.heroStat}><Ionicons name="sparkles-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Análise inteligente</Text></View>
           </View>
-        </View>
+        </LinearGradient>
 
         <View style={styles.quickRow}>
           <Pressable accessibilityRole="button" style={[styles.quick, styles.quickPrimary]} onPress={() => router.push("/stock")}><Text style={styles.quickTextPrimary}>+ Novo veículo</Text></Pressable>
@@ -275,17 +276,17 @@ const styles = StyleSheet.create({
   quickTextPrimary: { color: C.bg, fontWeight: "900", textAlign: "center" },
   hero: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 26, padding: 24, overflow: "hidden", marginBottom: 36, position: "relative" },
   heroGlow: { position: "absolute", width: 230, height: 230, borderRadius: 120, backgroundColor: "#1C3522", opacity: 0.48, right: -105, top: -115 },
-  pill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "#344A36", borderRadius: 30, paddingHorizontal: 11, paddingVertical: 7, backgroundColor: "#17251C" },
-  liveDot: { width: 6, height: 6, borderRadius: 4, backgroundColor: C.accent },
-  pillText: { color: C.accent, fontSize: 9, fontWeight: "800", letterSpacing: 1 },
-  heroTitle: { color: C.text, fontSize: 43, lineHeight: 48, fontWeight: "800", letterSpacing: -1.7, marginTop: 25 },
-  heroAccent: { color: C.accent },
-  heroCopy: { color: "#A9B7C8", fontSize: 14, lineHeight: 22, maxWidth: 520, marginTop: 13, marginBottom: 23 },
+  pill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.38)", borderRadius: 30, paddingHorizontal: 11, paddingVertical: 7, backgroundColor: "rgba(255,255,255,0.14)" },
+  liveDot: { width: 6, height: 6, borderRadius: 4, backgroundColor: "#B9F45C" },
+  pillText: { color: "#EAF4FF", fontSize: 9, fontWeight: "800", letterSpacing: 1 },
+  heroTitle: { color: "#FFFFFF", fontSize: 43, lineHeight: 48, fontWeight: "800", letterSpacing: -1.7, marginTop: 25 },
+  heroAccent: { color: "#B9F45C" },
+  heroCopy: { color: "#DCEBFF", fontSize: 14, lineHeight: 22, maxWidth: 520, marginTop: 13, marginBottom: 23 },
   searchBox: { backgroundColor: "#F3F6F2", borderRadius: 14, minHeight: 58, padding: 7, paddingLeft: 15, flexDirection: "row", alignItems: "center", gap: 10 },
   searchInput: { flex: 1, color: "#14202B", fontSize: 13, minWidth: 0, ...(Platform.OS === "web" ? { outlineStyle: "none" as any } : {}) },
   searchButton: { width: 44, height: 44, borderRadius: 11, backgroundColor: C.accent, alignItems: "center", justifyContent: "center" },
-  helper: { color: C.muted, fontSize: 10, marginTop: 10 },
-  notice: { color: C.accent, fontSize: 11, lineHeight: 17, marginTop: 10 },
+  helper: { color: "#DCEBFF", fontSize: 10, marginTop: 10 },
+  notice: { color: "#B9F45C", fontSize: 11, lineHeight: 17, marginTop: 10 },
   heroFoot: { flexDirection: "row", flexWrap: "wrap", gap: 18, marginTop: 24 },
   heroStat: { flexDirection: "row", alignItems: "center", gap: 7 },
   heroStatText: { color: "#C2CFDC", fontSize: 10, fontWeight: "600" },
@@ -317,6 +318,6 @@ const styles = StyleSheet.create({
   insightTitle: { color: C.text, fontSize: 16, fontWeight: "700", marginBottom: 5 },
   insightCopy: { color: "#A8B8AE", fontSize: 11, lineHeight: 17 },
   footer: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 17, alignItems: "center", gap: 6 },
-  footerBrand: { color: "#A9B7C8", fontSize: 9, fontWeight: "800", letterSpacing: 1.2 },
+  footerBrand: { color: "#5D7288", fontSize: 9, fontWeight: "800", letterSpacing: 1.2 },
   footerText: { color: "#66788D", fontSize: 9, textAlign: "center" },
 });

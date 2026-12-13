@@ -1,16 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 export const theme = {
-  bg: "#080D16",
-  surface: "#101927",
-  surfaceMuted: "#162236",
-  input: "#0C1422",
-  border: "#24344A",
-  text: "#F4F7FB",
-  muted: "#8FA3B8",
-  accent: "#B7F34A",
-  accentText: "#0B1206",
-  danger: "#FDA4AF",
+  bg: "#EEF3F9",
+  surface: "#FFFFFF",
+  surfaceMuted: "#F4F8FC",
+  input: "#F7FAFD",
+  border: "#DCE6F1",
+  text: "#0B1B2E",
+  muted: "#5D7288",
+  accent: "#0B63E5",
+  accentText: "#FFFFFF",
+  danger: "#C81E3A",
 };
 
 export function FeedbackToast({ message }: { message: string }) {
@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
     right: 16,
     bottom: 92,
     zIndex: 50,
-    backgroundColor: "#173A2E",
-    borderColor: "#2F6B4F",
+    backgroundColor: "#E7F7E9",
+    borderColor: "#BDE7C6",
     borderWidth: 1,
     borderRadius: 16,
     paddingHorizontal: 16,
@@ -69,9 +69,9 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 8,
   },
-  toastError: { backgroundColor: "#2A1218", borderColor: "#7F1D2D" },
-  toastText: { color: "#D9F99D", fontWeight: "800", lineHeight: 20 },
-  toastTextError: { color: "#FDA4AF" },
+  toastError: { backgroundColor: "#FDECEC", borderColor: "#7F1D2D" },
+  toastText: { color: "#147A32", fontWeight: "800", lineHeight: 20 },
+  toastTextError: { color: "#C81E3A" },
   quick: {
     flex: 1,
     minHeight: 48,

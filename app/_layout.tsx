@@ -39,21 +39,21 @@ function BottomNav() {
 export default function RootLayout() {
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#080D16" }, animation: "fade" }} />
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#EEF3F9" }, animation: "fade" }} />
       <BottomNav />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#080D16" },
-  nav: { position: "absolute", left: 12, right: 12, bottom: 10, flexDirection: "row", backgroundColor: "rgba(16,25,39,0.97)", borderColor: "#24344A", borderWidth: 1, borderRadius: 22, paddingTop: 8, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 18, elevation: 10 },
+  root: { flex: 1, backgroundColor: "#EEF3F9" },
+  nav: { position: "absolute", left: 12, right: 12, bottom: 10, flexDirection: "row", backgroundColor: "rgba(255,255,255,0.96)", borderColor: "#DCE6F1", borderWidth: 1, borderRadius: 22, paddingTop: 8, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 18, elevation: 10 },
   tab: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 1 },
-  icon: { color: "#8FA3B8", fontSize: 20, fontWeight: "900", lineHeight: 23 },
-  label: { color: "#8FA3B8", fontSize: 11, fontWeight: "800" },
-  active: { color: "#B7F34A" },
-  dot: { width: 18, height: 3, borderRadius: 2, backgroundColor: "#B7F34A", marginTop: 3 },
+  icon: { color: "#5D7288", fontSize: 20, fontWeight: "900", lineHeight: 23 },
+  label: { color: "#5D7288", fontSize: 11, fontWeight: "800" },
+  active: { color: "#0B63E5" },
+  dot: { width: 18, height: 3, borderRadius: 2, backgroundColor: "#0B63E5", marginTop: 3 },
   dotSpacer: { height: 3, marginTop: 3 },
   pressed: { opacity: 0.65 },
 });
