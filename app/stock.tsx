@@ -577,7 +577,7 @@ export default function StockScreen() {
         <View style={styles.row}>
           <View style={styles.half}>
             <Text style={styles.label}>Ano-modelo</Text>
-            <TextInput style={styles.input} value={modelYear} onChangeText={setModelYear} keyboardType="numeric" placeholder="2024" />
+            <TextInput style={styles.input} value={modelYear} onChangeText={(value) => setModelYear(value.replace(/\D/g, '').slice(0, 4))} keyboardType="numeric" placeholder="2024" />
           </View>
           <View style={styles.half}>
             <Text style={styles.label}>Preço anunciado (R$)</Text>
