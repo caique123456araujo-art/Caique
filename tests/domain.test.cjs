@@ -722,3 +722,67 @@ test("builds story card content without covering the vehicle title", () => {
   assert.ok(card.contactLabel.includes("99999-9999"));
   assert.equal(brandInitials(""), "IC");
 });
+
+const {
+  buildWhatsAppLink,
+  filterLeads,
+  followUpState,
+  normalizeBrazilianPhone,
+  parseBrazilianDate,
+  parseLeadsBackup,
+  serializeLeadsBackup,
+  sortLeadsByUrgency,
+  summarizeLeads,
+} = require("../.test-build/domain/crm/leads.js");
+
+const lead = {
+  id: "lead-1",
+  name: "Maria Silva",
+  phone: "(11) 99999-9999",
+  vehicleLabel: "BMW 320i M Sport 2024",
+  stage: "negotiating",
+  source: "WhatsApp",
+  nextAction: "Enviar proposta",
+  nextFollowUpDate: "2026-12-12",
+  createdAt: "2026-12-10T12:00:00.000Z",
+  updatedAt: "2026-12-10T12:00:00.000Z",
+};
+
+test("classifies follow-up urgency by local calendar date", () => {
+  const now = new Date(2026, 11, 13, 12);
+  assert.equal(followUpState(lead, now), "overdue");
+  assert.equal(followUpState({ ...lead, nextFollowUpDate: "2026-12-13" }, now), "today");
+  assert.equal(followUpState({ ...lead, stage: "won" }, now), "closed");
+  assert.equal(parseBrazilianDate("31/02/2026"), undefined);
+  assert.equal(parseBrazilianDate("13/12/2026"), "2026-12-13");
+});
+
+test("sorts overdue leads first and summarizes the funnel", () => {
+  const now = new Date(2026, 11, 13, 12);
+  const today = { ...lead, id: "lead-2", nextFollowUpDate: "2026-12-13" };
+  const won = { ...lead, id: "lead-3", stage: "won" };
+  const lost = { ...lead, id: "lead-4", stage: "lost" };
+  assert.deepEqual(
+    sortLeadsByUrgency([won, today, lead], now).map((item) => item.id),
+    ["lead-1", "lead-2", "lead-3"],
+  );
+  const summary = summarizeLeads([lead, today, won, lost], now);
+  assert.equal(summary.overdue, 1);
+  assert.equal(summary.today, 1);
+  assert.equal(summary.open, 2);
+  assert.equal(summary.conversionPercent, 50);
+});
+
+test("filters leads and builds a Brazilian WhatsApp link", () => {
+  assert.deepEqual(filterLeads([lead], "maria bmw", "open"), [lead]);
+  assert.equal(normalizeBrazilianPhone("(11) 99999-9999"), "5511999999999");
+  const link = buildWhatsAppLink(lead);
+  assert.ok(link.startsWith("https://wa.me/5511999999999?text="));
+  assert.ok(decodeURIComponent(link).includes("Maria"));
+});
+
+test("round-trips a leads backup and rejects invalid backups", () => {
+  const text = serializeLeadsBackup([lead], "2026-12-13T12:00:00.000Z");
+  assert.deepEqual(parseLeadsBackup(text).leads, [lead]);
+  assert.throws(() => parseLeadsBackup("{}"), /inválido/);
+});

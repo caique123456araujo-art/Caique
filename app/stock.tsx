@@ -454,6 +454,12 @@ export default function StockScreen() {
               >
                 <Text style={styles.primaryButtonText}>Gerar Story</Text>
               </Pressable>
+              <Pressable
+                style={styles.secondaryButton}
+                onPress={() => router.push({ pathname: '/leads', params: { vehicleId: vehicle.id } })}
+              >
+                <Text style={styles.secondaryButtonText}>Novo lead deste veículo</Text>
+              </Pressable>
               <View style={styles.row}>
                 <Pressable style={[styles.secondaryButton, styles.half]} onPress={() => editVehicle(vehicle)}>
                   <Text style={styles.secondaryButtonText}>Editar</Text>
