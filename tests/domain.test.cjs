@@ -820,3 +820,24 @@ test("builds a multi-vehicle catalog message with FIPE discounts", () => {
   assert.equal(stats.belowFipeCount, 2);
   assert.throws(() => buildCatalogMessage([]), /pelo menos um veículo/);
 });
+
+const { buildDayPanel } = require("../.test-build/domain/dashboard/day-panel.js");
+
+test("builds the day panel from real stock and leads", () => {
+  const now = new Date(2026, 11, 13, 12);
+  const panel = buildDayPanel(
+    [stockVehicle],
+    [lead, { ...lead, id: "lead-today", name: "João", nextFollowUpDate: "2026-12-13" }],
+    { repasse: 80, lojista: 84, portal: 100 },
+    now,
+  );
+  assert.equal(panel.followUpsOverdue, 1);
+  assert.equal(panel.followUpsToday, 1);
+  assert.equal(panel.openLeads, 2);
+  assert.equal(panel.vehiclesNegotiating, 1);
+  assert.equal(panel.staleNegotiations, 1);
+  assert.equal(panel.totalAskingActive, 230000);
+  assert.ok(panel.estimatedMarginTotal < 0);
+  assert.equal(panel.attention[0].kind, "lead");
+  assert.ok(panel.attention.some((item) => item.detail.includes("23 dias")));
+});

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Platform,
   Pressable,
@@ -10,7 +11,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { buildDayPanel, type DayPanel } from "../src/domain/dashboard/day-panel";
+import type { Lead } from "../src/domain/crm/leads";
+import {
+  DEFAULT_PRICING_BAND_PERCENTS,
+  type PricingBandPercents,
+  type StockVehicle,
+} from "../src/domain/inventory/vehicle-stock";
 
 const C = {
   bg: "#080D16",
@@ -37,6 +45,10 @@ const modules = [
   { icon: "git-compare-outline" as const, title: "Comparar veículos", desc: "Veja onde cada opção ganha ou perde", tag: "DECISÃO" },
 ];
 
+function money(value: number) {
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
+
 function SectionTitle({ eyebrow, title, action }: { eyebrow: string; title: string; action?: string }) {
   return (
     <View style={styles.sectionTitle}>
@@ -53,7 +65,40 @@ export default function HomeScreen() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
+  const [panel, setPanel] = useState<DayPanel | undefined>();
   const normalized = useMemo(() => query.trim().toUpperCase(), [query]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      Promise.all([
+        AsyncStorage.getItem("investigacar.stock.v1"),
+        AsyncStorage.getItem("investigacar.leads.v1"),
+      ])
+        .then(([stockRaw, leadsRaw]) => {
+          if (!active) return;
+          const stock = stockRaw
+            ? (JSON.parse(stockRaw) as { vehicles?: StockVehicle[]; pricingBandPercents?: PricingBandPercents })
+            : {};
+          const leads = leadsRaw
+            ? ((JSON.parse(leadsRaw) as { leads?: Lead[] }).leads ?? [])
+            : [];
+          setPanel(
+            buildDayPanel(
+              stock.vehicles ?? [],
+              leads,
+              stock.pricingBandPercents ?? DEFAULT_PRICING_BAND_PERCENTS,
+            ),
+          );
+        })
+        .catch(() => {
+          if (active) setPanel(undefined);
+        });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   function startSearch() {
     if (!normalized) {
@@ -106,6 +151,59 @@ export default function HomeScreen() {
             <View style={styles.heroStat}><Ionicons name="shield-checkmark-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Fontes identificadas</Text></View>
             <View style={styles.heroStat}><Ionicons name="sparkles-outline" size={15} color={C.accent} /><Text style={styles.heroStatText}>Análise inteligente</Text></View>
           </View>
+        </View>
+
+        <SectionTitle eyebrow="PAINEL DO DIA" title="Sua operação agora" action="DADOS DO APARELHO" />
+        <View style={styles.panel}>
+          {panel ? (
+            <>
+              <View style={styles.panelGrid}>
+                <Pressable style={styles.panelCard} onPress={() => router.push("/leads")}>
+                  <Text style={[styles.panelNumber, panel.followUpsOverdue > 0 && styles.panelAlert]}>{panel.followUpsOverdue}</Text>
+                  <Text style={styles.panelLabel}>Follow-ups vencidos</Text>
+                </Pressable>
+                <Pressable style={styles.panelCard} onPress={() => router.push("/leads")}>
+                  <Text style={styles.panelNumber}>{panel.followUpsToday}</Text>
+                  <Text style={styles.panelLabel}>Follow-ups hoje</Text>
+                </Pressable>
+                <Pressable style={styles.panelCard} onPress={() => router.push("/stock")}>
+                  <Text style={styles.panelNumber}>{panel.vehiclesAvailable + panel.vehiclesNegotiating + panel.vehiclesReserved}</Text>
+                  <Text style={styles.panelLabel}>Veículos ativos</Text>
+                </Pressable>
+                <Pressable style={styles.panelCard} onPress={() => router.push("/stock")}>
+                  <Text style={[styles.panelNumber, panel.staleNegotiations > 0 && styles.panelAlert]}>{panel.staleNegotiations}</Text>
+                  <Text style={styles.panelLabel}>Negociações paradas</Text>
+                </Pressable>
+              </View>
+              <Text style={styles.panelSummary}>
+                Estoque ativo: {money(panel.totalAskingActive)} • Margem estimada: {money(panel.estimatedMarginTotal)}
+                {panel.averageDiscountPercent !== undefined ? ` • Desconto médio vs FIPE: ${panel.averageDiscountPercent.toFixed(1)}%` : ""}
+              </Text>
+              <Text style={styles.panelSummary}>
+                {panel.openLeads} lead(s) aberto(s) • {panel.vehiclesAvailable} disponível(is) • {panel.vehiclesNegotiating} em negociação • {panel.vehiclesSold} vendido(s)
+              </Text>
+              {panel.attention.length > 0 ? (
+                panel.attention.map((item) => (
+                  <Pressable
+                    key={item.id}
+                    style={styles.attention}
+                    onPress={() => router.push(item.kind === "lead" ? "/leads" : "/stock")}
+                  >
+                    <Ionicons name={item.kind === "lead" ? "people-outline" : "car-outline"} size={18} color={C.accent} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.attentionTitle}>{item.title}</Text>
+                      <Text style={styles.attentionDetail}>{item.detail}</Text>
+                    </View>
+                    <Ionicons name="arrow-forward" size={16} color={C.muted} />
+                  </Pressable>
+                ))
+              ) : (
+                <Text style={styles.panelSummary}>Nada urgente por aqui. Cadastre veículos e leads para o painel ganhar vida.</Text>
+              )}
+            </>
+          ) : (
+            <Text style={styles.panelSummary}>Carregando sua operação...</Text>
+          )}
         </View>
 
         <SectionTitle eyebrow="FERRAMENTAS" title="Tudo sobre o veículo" action="VER MÓDULOS" />
@@ -178,6 +276,16 @@ const styles = StyleSheet.create({
   moduleTag: { color: C.muted, fontSize: 8, fontWeight: "800", letterSpacing: 1.1, marginBottom: 5 },
   moduleTitle: { color: C.text, fontSize: 14, fontWeight: "700", marginBottom: 5 },
   moduleDesc: { color: C.muted, fontSize: 10, lineHeight: 15 },
+  panel: { backgroundColor: C.panel, borderColor: C.line, borderWidth: 1, borderRadius: 20, padding: 16, marginBottom: 30 },
+  panelGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  panelCard: { flexGrow: 1, flexBasis: "22%", minWidth: 120, backgroundColor: C.panel2, borderColor: C.line, borderWidth: 1, borderRadius: 14, padding: 14 },
+  panelNumber: { color: C.text, fontSize: 28, fontWeight: "900" },
+  panelAlert: { color: "#FF8A7A" },
+  panelLabel: { color: C.muted, fontSize: 10, fontWeight: "700", marginTop: 4 },
+  panelSummary: { color: "#C2CFDC", fontSize: 12, lineHeight: 18, marginTop: 12 },
+  attention: { flexDirection: "row", alignItems: "center", gap: 11, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12, marginTop: 12 },
+  attentionTitle: { color: C.text, fontSize: 13, fontWeight: "800" },
+  attentionDetail: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 2 },
   insight: { backgroundColor: "#111E1B", borderColor: "#2C4933", borderWidth: 1, borderRadius: 18, padding: 18, flexDirection: "row", gap: 13, marginBottom: 32 },
   insightIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#1D3323", alignItems: "center", justifyContent: "center" },
   insightEyebrow: { color: C.accent, fontSize: 8, fontWeight: "800", letterSpacing: 1.4, marginBottom: 5 },
