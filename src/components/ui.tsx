@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E7F7E9",
     borderColor: "#BDE7C6",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 13,
     shadowColor: "#000",
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   quick: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.border,
     backgroundColor: theme.surfaceMuted,

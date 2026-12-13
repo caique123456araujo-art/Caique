@@ -48,7 +48,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#EEF3F9" },
-  nav: { position: "absolute", left: 12, right: 12, bottom: 10, flexDirection: "row", backgroundColor: "rgba(255,255,255,0.96)", borderColor: "#DCE6F1", borderWidth: 1, borderRadius: 22, paddingTop: 8, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 18, elevation: 10 },
+  nav: { position: "absolute", left: 16, right: 16, bottom: 12, flexDirection: "row", backgroundColor: "rgba(255,255,255,0.96)", borderColor: "#DCE6F1", borderWidth: 1, borderRadius: 999, paddingTop: 8, shadowColor: "#000", shadowOpacity: 0.16, shadowRadius: 18, elevation: 10 },
   tab: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 1 },
   icon: { color: "#5D7288", fontSize: 20, fontWeight: "900", lineHeight: 23 },
   label: { color: "#5D7288", fontSize: 11, fontWeight: "800" },
