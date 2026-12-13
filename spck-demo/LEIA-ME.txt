@@ -1,22 +1,19 @@
-INVESTIGACAR — DEMONSTRAÇÃO SPCK
+INVESTIGACAR — PRÉVIA SPCK DA INTERFACE NOVA
 
 COMO ABRIR NO ANDROID
-1. No GitHub, abra a pasta spck-demo.
-2. Baixe o repositório em Code > Download ZIP.
-3. Extraia o ZIP no SPCK Editor.
-4. Abra o arquivo index.html e escolha Preview/Run.
+1. Extraia o ZIP no SPCK Editor.
+2. Abra spck-demo/index.html e escolha Preview/Run.
 
-O QUE FUNCIONA
-- Navegação entre início, avaliação, comparação e inteligência mecânica.
-- Cálculo local de diferença entre preço informado e referência manual.
-- Estimativa de desembolso e custo econômico mensal.
-- Comparação básica entre dois veículos.
-- Avisos explícitos sobre dados não consultados.
+O QUE ESTA PRÉVIA MOSTRA
+- Navegação inferior: Início, Estoque, Leads e Ajustes.
+- Painel do dia e ações rápidas.
+- Estoque com lista primeiro, faixas de repasse/lojista/portal e ações rápidas.
+- Cadastro colando anúncio, com preenchimento automático demonstrativo.
+- Leads com follow-up e ação em um toque.
+- Ajustes unificados de marca, contato e faixas.
+- Avisos visíveis em toda ação.
 
 LIMITES
-- Protótipo HTML/CSS/JavaScript puro, offline e independente do app Expo.
-- Não consulta FIPE, placa, leilão, sinistro, débitos, recalls ou anúncios.
-- Não possui dados reais de defeitos mecânicos.
-- Os resultados usam apenas valores digitados pelo usuário.
-- Não há login, backend ou persistência.
-- Não substitui nem altera a arquitetura principal do InvestigaCar.
+- É uma prévia HTML interativa para verificar a interface no Spck.
+- O app de verdade é o projeto Expo na raiz do ZIP; dados, fotos, notificações e compartilhamento reais funcionam nele, no Expo Go ou em build instalado.
+- Nenhum dado desta prévia é salvo ou consultado fora do aparelho.

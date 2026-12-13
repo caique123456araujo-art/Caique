@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -438,9 +439,23 @@ export default function StockScreen() {
                 </Text>
                 <Text style={styles.statusBadge}>{STOCK_STATUS_LABELS[vehicle.status]}</Text>
               </View>
-              {vehicle.photoUris?.[0] ? (
-                <Image source={{ uri: vehicle.photoUris[0] }} style={styles.vehiclePhoto} resizeMode="cover" />
-              ) : null}
+              <View style={styles.photoWrap}>
+                {vehicle.photoUris?.[0] ? (
+                  <Image source={{ uri: vehicle.photoUris[0] }} style={styles.vehiclePhoto} resizeMode="cover" />
+                ) : (
+                  <LinearGradient colors={['#1B2C46', '#0A1322', '#13251B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.vehiclePhoto}>
+                    <Text style={styles.photoPlaceholder}>🚗</Text>
+                    <Text style={styles.photoPlaceholderText}>Adicione fotos em Editar</Text>
+                  </LinearGradient>
+                )}
+                {vehicle.fipePrice && vehicle.askingPrice < vehicle.fipePrice ? (
+                  <View style={styles.discountBadge}>
+                    <Text style={styles.discountText}>
+                      {Math.round(((vehicle.fipePrice - vehicle.askingPrice) / vehicle.fipePrice) * 100)}% ABAIXO DA FIPE
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={styles.vehicleMeta}>
                 {vehicle.modelYear}
                 {vehicle.fuel ? ` • ${vehicle.fuel}` : ''}
@@ -457,9 +472,9 @@ export default function StockScreen() {
 
               {bands ? (
                 <View style={styles.bands}>
-                  <Text style={styles.band}>Repasse ({percents.repasse}%): {money(bands.repasse)}</Text>
-                  <Text style={styles.band}>Lojista ({percents.lojista}%): {money(bands.lojista)}</Text>
-                  <Text style={styles.band}>Portal ({percents.portal}%): {money(bands.portal)}</Text>
+                  <View style={styles.bandBox}><Text style={styles.bandLabel}>REPASSE {percents.repasse}%</Text><Text style={styles.bandValue}>{money(bands.repasse)}</Text></View>
+                  <View style={styles.bandBox}><Text style={styles.bandLabel}>LOJISTA {percents.lojista}%</Text><Text style={styles.bandValue}>{money(bands.lojista)}</Text></View>
+                  <View style={styles.bandBox}><Text style={styles.bandLabel}>PORTAL {percents.portal}%</Text><Text style={styles.bandValue}>{money(bands.portal)}</Text></View>
                 </View>
               ) : null}
               {margin ? (
@@ -806,7 +821,12 @@ const styles = StyleSheet.create({
   photoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
   photoThumb: { width: 82, height: 82, borderRadius: 12, backgroundColor: '#162236' },
   photoRemove: { color: '#FDA4AF', fontWeight: '800', textAlign: 'center', marginTop: 4 },
-  vehiclePhoto: { width: '100%', height: 190, borderRadius: 14, marginTop: 12, backgroundColor: '#162236' },
+  photoWrap: { position: 'relative', marginTop: 12 },
+  vehiclePhoto: { width: '100%', height: 200, borderRadius: 18, backgroundColor: '#162236', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  photoPlaceholder: { fontSize: 52 },
+  photoPlaceholderText: { color: '#8FA3B8', fontWeight: '800', marginTop: 6 },
+  discountBadge: { position: 'absolute', top: 12, right: 12, backgroundColor: '#B7F34A', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  discountText: { color: '#0B1206', fontSize: 11, fontWeight: '900' },
   vehicle: {
     borderTopWidth: 1,
     borderTopColor: '#24344A',
@@ -826,7 +846,10 @@ const styles = StyleSheet.create({
   },
   vehicleMeta: { color: '#8FA3B8', marginTop: 4 },
   vehiclePrice: { color: '#B7F34A', fontSize: 24, fontWeight: '900', marginTop: 8 },
-  bands: { backgroundColor: '#0C1422', borderRadius: 12, padding: 12, marginTop: 10 },
+  bands: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  bandBox: { flex: 1, backgroundColor: '#162236', borderWidth: 1, borderColor: '#24344A', borderRadius: 16, padding: 11, alignItems: 'center' },
+  bandLabel: { color: '#8FA3B8', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+  bandValue: { color: '#B7F34A', fontWeight: '900', marginTop: 4, fontSize: 13 },
   band: { color: '#C7D2E0', fontWeight: '800', marginVertical: 2 },
   margin: { color: '#86EFAC', fontWeight: '900', marginTop: 10 },
   warning: { color: '#FCD34D', backgroundColor: '#2A2110', borderRadius: 10, padding: 10, marginTop: 8 },
