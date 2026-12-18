@@ -1,4 +1,4 @@
-const CACHE = 'footballuniverse-v4-11-0';
+const CACHE = 'footballuniverse-v4-12-0';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'privacy.html'];
 
 self.addEventListener('install', event => {
