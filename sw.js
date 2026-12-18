@@ -1,3 +1,4 @@
+// FootballUniverse 4.13.0 — offline do jogo publicado.
 const CACHE = 'footballuniverse-v4-13-0';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'privacy.html'];
 
