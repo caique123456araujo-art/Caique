@@ -1,5 +1,5 @@
-// FootballUniverse 5.2.0 — offline do jogo publicado.
-const CACHE = 'footballuniverse-v5-2-0';
+// FootballUniverse 5.3.0 — offline do jogo publicado.
+const CACHE = 'footballuniverse-v5-3-0';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'privacy.html'];
 
 self.addEventListener('install', event => {
